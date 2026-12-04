@@ -47,7 +47,7 @@ Toda a configuração fica no bloco `APOIO` de `public/apoie.html`:
 ```js
 const APOIO = {
   pixKey: '319c34c1-f659-443c-ad41-753acc89dafb', // chave Pix aleatória (EVP, formato UUID)
-  pixName: 'Singularis Labs',  // nome exibido e usado no BR Code
+  pixName: 'Paul Gonçalves',   // titular da conta; o app do banco mostra o nome do DICT
   pixCity: 'RIO DE JANEIRO',   // campo 60 do BR Code; cidade do recebedor
   email: '',                   // apoio institucional (opcional)
   bmcUrl: 'https://buymeacoffee.com/cervejahulc',
@@ -92,6 +92,14 @@ Telefone e e-mail também funcionam, mas ficam públicos do mesmo jeito.
 O `pixName` deve ser o nome do titular exibido pelo banco para aquela chave. Se o
 nome não bater, o pagamento ainda pode ser concluído, mas o recebedor aparece
 diferente do esperado — o que parece golpe para quem está apoiando.
+
+**O nome vem do DICT, não do campo 59.** Quando o pagador cola o código, o app do
+banco consulta o DICT pela chave e mostra o **titular da conta**, não o texto que
+está no BR Code. O campo 59 é apenas um rótulo e a maioria dos apps ignora. Por
+isso, se a chave estiver em conta de pessoa física, o pagador vê o nome da pessoa
+mesmo que o projeto tenha marca própria. Nesse caso, use o nome do titular no
+`pixName` e diga na página que o valor cai na conta pessoal do responsável — em
+vez de anunciar o nome da marca, que não existe como recebedor naquele Pix.
 
 ### 3.2 Seletor de valor e BR Code
 

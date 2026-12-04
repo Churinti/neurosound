@@ -439,7 +439,7 @@
       // terceiros: a página só monta os cartões localmente.
       const APOIO = {
         pixKey: '319c34c1-f659-443c-ad41-753acc89dafb', // chave Pix aleatória (EVP, formato UUID)
-        pixName: 'Singularis Labs', // nome do recebedor exibido na página
+        pixName: 'Paul Gonçalves', // titular da conta; o app do banco mostra o nome do DICT
         pixCity: 'RIO DE JANEIRO', // campo 60 do BR Code; cidade do recebedor
         email: '', // ex.: "apoio@seudominio.com.br" (apoio institucional)
         bmcUrl: 'https://buymeacoffee.com/cervejahulc',
@@ -557,12 +557,12 @@
         count++;
         const el = card(
           'Pix',
-          'Transferência direta, sem intermediário. O código já inclui o valor quando você escolhe um.'
+          'Transferência direta para a conta pessoal do fundador (projeto independente), sem intermediário. O código já inclui o valor quando você escolhe um.'
         );
 
         if (APOIO.pixName) {
           const holder = document.createElement('p');
-          holder.textContent = `Recebedor: ${APOIO.pixName}`;
+          holder.textContent = `Recebedor no app do banco: ${APOIO.pixName} · conta pessoal do fundador`;
           el.append(holder);
         }
 
@@ -714,7 +714,6 @@
         const metaKey = document.createElement('code');
         metaKey.textContent = APOIO.pixKey;
         meta.append(metaKey);
-        if (APOIO.pixName) meta.append(` · ${APOIO.pixName}`);
         el.append(meta);
 
         const live = document.createElement('p');
