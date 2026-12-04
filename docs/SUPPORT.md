@@ -48,7 +48,7 @@ Toda a configuração fica no bloco `APOIO` de `public/apoie.html`:
 const APOIO = {
   pixKey: '319c34c1-f659-443c-ad41-753acc89dafb',       // chave Pix (e-mail, telefone, CPF/CNPJ ou aleatória)
   pixName: 'Singularis Labs',  // nome exibido e usado no BR Code
-  pixCity: 'BRASIL',           // campo 60 do BR Code; troque pela cidade real
+  pixCity: 'RIO DE JANEIRO',   // campo 60 do BR Code; cidade do recebedor
   email: '',                   // apoio institucional (opcional)
   bmcUrl: 'https://buymeacoffee.com/cervejahulc',
   bmcLabel: 'Buy Me a Coffee',
@@ -60,7 +60,7 @@ const APOIO = {
 |---|---|---|
 | `pixKey` | Para o cartão Pix | Chave que recebe a transferência. |
 | `pixName` | Recomendado | Nome do recebedor exibido e embutido no BR Code (máx. 25, ASCII). |
-| `pixCity` | Para o BR Code | Cidade do recebedor (máx. 15, ASCII). O padrão `BRASIL` é só um preenchimento; troque pela cidade real. |
+| `pixCity` | Para o BR Code | Cidade do recebedor (máx. 15, ASCII), ex.: `RIO DE JANEIRO`. |
 | `email` | Não | Mostra o cartão de apoio institucional com `mailto:`. |
 | `bmcUrl` | Não | Mostra o cartão do Buy Me a Coffee. |
 | `bmcLabel` | Não | Texto do botão do BMC. |
@@ -81,6 +81,17 @@ Se a sua chave aparece só com dígitos e deveria ser telefone, confira no app d
 uma chave de telefone registrada no DICT fica em E.164 (`+55…`). Chave errada faz o
 BR Code abrir com “recebedor não encontrado” — e uma página de apoio com Pix quebrado
 custa mais confiança do que uma página sem Pix.
+
+**Privacidade da chave.** CPF/CNPJ como chave Pix aparece em todo BR Code gerado e
+pode ser lido por qualquer pessoa que receba o código. Funciona, mas expõe um dado
+pessoal que costuma ser usado em cobrança e phishing. A recomendação é usar uma
+**chave aleatória (EVP)**, gerada no app do banco: ela tem formato UUID, não revela
+nome, CPF, telefone ou e-mail e pode ser revogada/rotacionada sem trocar de conta.
+Telefone e e-mail também funcionam, mas ficam públicos do mesmo jeito.
+
+O `pixName` deve ser o nome do titular exibido pelo banco para aquela chave. Se o
+nome não bater, o pagamento ainda pode ser concluído, mas o recebedor aparece
+diferente do esperado — o que parece golpe para quem está apoiando.
 
 ### 3.2 Seletor de valor e BR Code
 
