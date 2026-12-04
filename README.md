@@ -28,6 +28,10 @@
 
 **Português (BR)** · [English](README.en.md)
 
+> ▶️ **Demo:** **[https://churinti.github.io/neurosound/](https://churinti.github.io/neurosound/)**
+> — abre no navegador, funciona sem instalar e pede um clique para iniciar o áudio. Use fones e
+> comece com volume baixo.
+
 > 📖 **Primeira vez?** O [guia de uso completo](docs/HELP.md) explica cada controle, o
 > modo participante, a exportação e a análise estatística. No app, o atalho **Ajuda**
 > (barra superior e rodapé) abre uma versão rápida em `/ajuda.html`.
@@ -118,6 +122,16 @@ Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe 
   </a>
   <br />
   <sub>Tela principal — <a href="https://churinti.github.io/neurosound/">abra a demo</a> e ouça com volume baixo.</sub>
+</p>
+
+<p align="center">
+  <img
+    src="docs/assets/neurosound-field.gif"
+    alt="Animação do campo acústico: o foco do envelope varre a cabeça da esquerda para a direita, com anéis de batimento"
+    width="640"
+  />
+  <br />
+  <sub>Campo acústico em loop de 2,5 s (envelope de 2 Hz, movimento de 0,4 Hz).</sub>
 </p>
 
 ---
@@ -229,8 +243,9 @@ Projeto Neurosound/
 │
 └── docs/
     ├── assets/
-    │   ├── neurosound-logo.png      # Logo usado no README
-    │   └── neurosound-screenshot.png # Captura da interface principal
+    │   ├── neurosound-logo.png       # Logo usado no README
+    │   ├── neurosound-screenshot.png # Captura da interface principal
+    │   └── neurosound-field.gif      # Campo acústico em loop (2,5 s)
     ├── DECISIONS.md            # Correções da v1 → v2, com justificativa técnica
     ├── DISCOVERY.md            # Como descobrir se algo funciona (e como não se enganar)
     ├── HELP.md                 # Guia de uso completo (controles, sessões, análise)
@@ -857,7 +872,7 @@ Arquivos analisados para este README:
 - src/lib/protocols.ts, engine.ts, analysis.ts, selftest.ts, session.ts, worklet.ts, profile.ts
 - src/components/HeadStage.svelte, Scope.svelte, Slider.svelte, Diagnostics.svelte, Sessions.svelte, Profile.svelte, ParticipantView.svelte, PinDialog.svelte
 - public/atis-processor.js, public/ajuda.html, public/apoie.html, public/favicon.svg
-- docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png
+- docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png, docs/assets/neurosound-field.gif
 - scripts/analyze_sessions.py, scripts/worklet-hash.mjs
 - .github/workflows/ci.yml, .github/workflows/deploy.yml, LICENSE
 - docs/DECISIONS.md, docs/DISCOVERY.md, docs/HELP.md, docs/PRIVACY.md, docs/SCOPE.md, docs/SUPPORT.md, docs/VALIDATION-PROTOCOL.md

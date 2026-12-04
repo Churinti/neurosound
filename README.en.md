@@ -28,6 +28,10 @@
 
 [Português (BR)](README.md) · **English**
 
+> ▶️ **Demo:** **[https://churinti.github.io/neurosound/](https://churinti.github.io/neurosound/)**
+> — runs in the browser, needs no install, and asks for a click to start audio. Use headphones and
+> start at low volume.
+
 > 📖 **New here?** The [full usage guide](docs/HELP.md) (in Portuguese) covers every
 > control, participant mode, export, and the statistical analysis. In the app, the **Help**
 > shortcut (top bar and footer) opens a quick version at `/ajuda.html`.
@@ -118,6 +122,16 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
   </a>
   <br />
   <sub>Main screen — <a href="https://churinti.github.io/neurosound/">open the demo</a> and listen at low volume.</sub>
+</p>
+
+<p align="center">
+  <img
+    src="docs/assets/neurosound-field.gif"
+    alt="Acoustic-field animation: the envelope focus sweeps across the head from left to right, with beat rings"
+    width="640"
+  />
+  <br />
+  <sub>Acoustic field looping over 2.5 s (2 Hz envelope, 0.4 Hz movement).</sub>
 </p>
 
 ---
@@ -229,8 +243,9 @@ Projeto Neurosound/
 │
 └── docs/
     ├── assets/
-    │   ├── neurosound-logo.png      # Logo used in the README
-    │   └── neurosound-screenshot.png # Main interface screenshot
+    │   ├── neurosound-logo.png       # Logo used in the README
+    │   ├── neurosound-screenshot.png # Main interface screenshot
+    │   └── neurosound-field.gif      # Acoustic field loop (2.5 s)
     ├── DECISIONS.md            # v1 → v2 fixes, with technical rationale
     ├── DISCOVERY.md            # How to find out whether something works
     ├── HELP.md                 # Full usage guide (controls, sessions, analysis)
@@ -857,7 +872,7 @@ Files analyzed for this README:
 - src/lib/protocols.ts, engine.ts, analysis.ts, selftest.ts, session.ts, worklet.ts, profile.ts
 - src/components/HeadStage.svelte, Scope.svelte, Slider.svelte, Diagnostics.svelte, Sessions.svelte, Profile.svelte, ParticipantView.svelte, PinDialog.svelte
 - public/atis-processor.js, public/ajuda.html, public/apoie.html, public/favicon.svg
-- docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png
+- docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png, docs/assets/neurosound-field.gif
 - scripts/analyze_sessions.py, scripts/worklet-hash.mjs
 - .github/workflows/ci.yml, .github/workflows/deploy.yml, LICENSE
 - docs/DECISIONS.md, docs/DISCOVERY.md, docs/HELP.md, docs/PRIVACY.md, docs/SCOPE.md, docs/SUPPORT.md, docs/VALIDATION-PROTOCOL.md

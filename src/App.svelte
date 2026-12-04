@@ -7,6 +7,7 @@
   import Sessions from './components/Sessions.svelte';
   import Profile from './components/Profile.svelte';
   import ParticipantView from './components/ParticipantView.svelte';
+  import ParticipantDialog from './components/ParticipantDialog.svelte';
   import PinDialog from './components/PinDialog.svelte';
   import { AtisEngine, type ShamKind } from './lib/engine';
   import {
@@ -68,6 +69,7 @@
   let tab = $state<'session' | 'profile'>('session');
   let participantMode = $state(false);
   let pinOpen = $state(false);
+  let codeOpen = $state(false);
   let pinPurpose = $state<'enter' | 'exit'>('enter');
   let pinMode = $state<'set' | 'verify'>('verify');
 
@@ -158,17 +160,30 @@
 
   function requestParticipantMode(): void {
     error = null;
-    if (!participant.trim()) {
-      error = 'Defina o código do participante antes de entrar no modo participante.';
-      return;
-    }
     if (playing) {
       error = 'Encerre a sessão atual antes de entrar no modo participante.';
       return;
     }
+    if (!participant.trim()) {
+      // No dead-end error: ask for the code (or offer to generate one) and
+      // continue straight to the PIN step.
+      codeOpen = true;
+      return;
+    }
+    openPinForParticipant();
+  }
+
+  function openPinForParticipant(): void {
     pinPurpose = 'enter';
     pinMode = hasPin() ? 'verify' : 'set';
     pinOpen = true;
+  }
+
+  function submitParticipantCode(code: string): void {
+    participant = code;
+    saveParticipant(participant);
+    codeOpen = false;
+    openPinForParticipant();
   }
 
   function requestExitParticipantMode(): void {
@@ -779,6 +794,13 @@
   </footer>
   </div>
 {/if}
+
+<ParticipantDialog
+  open={codeOpen}
+  value={participant}
+  onSubmit={submitParticipantCode}
+  onCancel={() => (codeOpen = false)}
+/>
 
 <PinDialog
   open={pinOpen}

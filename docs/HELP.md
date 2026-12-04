@@ -131,6 +131,16 @@ npm run preview
   <sub>Tela principal na versão 1.1 (tema escuro).</sub>
 </p>
 
+<p align="center">
+  <img
+    src="assets/neurosound-field.gif"
+    alt="Animação do campo acústico: o foco do envelope varre a cabeça da esquerda para a direita, com anéis de batimento"
+    width="640"
+  />
+  <br />
+  <sub>Campo acústico em loop de 2,5 s (envelope de 2 Hz, movimento de 0,4 Hz).</sub>
+</p>
+
 O selo no topo mostra a taxa de amostragem **real** depois que a primeira sessão
 inicia (o navegador pode usar 44,1 kHz ou 48 kHz conforme o dispositivo). O harness
 de diagnóstico cobre as duas taxas: 48 kHz nos testes principais e 44,1 kHz nos
@@ -347,14 +357,16 @@ condição.
 
 ### 8.1 Antes de entrar
 
-1. Defina o **código do participante** (ex.: `P01`) na aba Sessão.
+1. Defina o **código do participante** (ex.: `P01`) na aba Sessão, em **Código do
+   participante**. Se preferir, clique direto em **Modo participante**: o app abre um
+   diálogo para você digitar o código ou gerar um.
 2. Escolha protocolo, parâmetros e duração.
 3. Encerre qualquer sessão em andamento.
 4. Clique em **Modo participante**.
 5. Defina um PIN (na primeira vez) ou digite o existente.
 
-O modo participante **força o modo cego**. Se não houver código de participante, o app
-recusa a entrada com uma mensagem.
+O modo participante **força o modo cego**. O código fica no `localStorage` e serve para
+parear as sessões ativa × sham; ele não é enviado a servidor.
 
 ### 8.2 O que o participante vê
 

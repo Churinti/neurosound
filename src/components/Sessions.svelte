@@ -277,7 +277,7 @@
           </div>
         </div>
 
-        <div class="section-label" style="margin-top:16px">Participante</div>
+        <div class="section-label" style="margin-top:16px">Código do participante</div>
         <input
           class="input"
           placeholder="ex.: P01"
@@ -286,8 +286,9 @@
           bind:value={participant}
         />
         <p class="hint" style="margin:6px 0 0">
-          Necessário para parear ativa × sham na análise. Sessões sem código não entram no teste
-          pareado.
+          Necessário para parear ativa × sham na análise. Se estiver vazio, o app pede o código
+          (ou gera um) ao clicar em <strong>Modo participante</strong>. Sessões sem código não
+          entram no teste pareado.
         </p>
 
         {#if lastEnded}
