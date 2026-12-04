@@ -66,6 +66,7 @@
 | **Tipo** | Aplicação web (SPA) de página única, local-first |
 | **Idioma da interface** | Português do Brasil (`pt-BR`) |
 | **Status** | Protótipo de pesquisa; não é produto médico nem comercial |
+| **Repositório** | [`github.com/Churinti/neurosound`](https://github.com/Churinti/neurosound) |
 | **Licença** | AGPL-3.0-or-later (ver [seção 12](#licenca)) |
 
 ### O problema que ele resolve
