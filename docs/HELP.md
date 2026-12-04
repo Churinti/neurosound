@@ -70,6 +70,8 @@ O que ele **não** é:
 
 O app não instala nada, não pede login e não envia áudio para servidor.
 
+**Versão publicada:** [churinti.github.io/neurosound](https://churinti.github.io/neurosound/) — mesma build, servida por GitHub Pages sobre HTTPS (requisito do AudioWorklet).
+
 ### 2.2 Rodar localmente
 
 ```bash
