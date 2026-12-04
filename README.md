@@ -211,7 +211,7 @@ Projeto Neurosound/
     ├── VALIDATION-PROTOCOL.md  # Desenho do estudo, poder, cegamento, análise
     ├── ideia0.txt              # Conversa original
     ├── NeuroSound-SDD.txt      # SDD v1 (histórico)
-    └── tTIS-review.pdf         # Revisão de hardware do tTIS elétrico
+    └── tTIS-review.pdf         # Referência local (não versionada; ver aviso na seção 12)
 ```
 
 ### Fluxo principal
@@ -679,7 +679,7 @@ Dependências de terceiros mantêm suas próprias licenças:
 | `@sveltejs/vite-plugin-svelte` | MIT |
 | `svelte-check` | MIT |
 
-> O arquivo `docs/tTIS-review.pdf` é material de referência de terceiros. Sua origem e licença não estão declaradas no repositório; ele **não** é relicenciado pela AGPL do projeto. Confirme os direitos antes de redistribuir publicamente.
+> O arquivo `docs/tTIS-review.pdf` é material de referência de terceiros. Sua origem e licença não estão declaradas, então ele **não é versionado nem redistribuído** por este repositório e **não** é relicenciado pela AGPL do projeto. Ele permanece apenas no ambiente local até que os direitos sejam confirmados.
 
 ---
 
@@ -782,7 +782,7 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 | [`docs/VALIDATION-PROTOCOL.md`](docs/VALIDATION-PROTOCOL.md) | Desenho do estudo, poder, tarefas, cegamento, análise |
 | [`docs/ideia0.txt`](docs/ideia0.txt) | Conversa original que originou o projeto |
 | [`docs/NeuroSound-SDD.txt`](docs/NeuroSound-SDD.txt) | SDD v1 (histórico) |
-| [`docs/tTIS-review.pdf`](docs/tTIS-review.pdf) | Revisão de hardware do tTIS elétrico |
+| `docs/tTIS-review.pdf` | Revisão de hardware do tTIS elétrico — referência local, não redistribuída |
 
 ---
 
@@ -827,7 +827,7 @@ Informações que não foi possível extrair:
 - Docker: não há Dockerfile nem docker-compose.yml.
 - Banco de dados: não há schema, migrations, ORM ou conexão.
 - Cobertura de testes: não há runner de testes unitários nem relatório de coverage.
-- Remote público, URL do repositório e autoria nominal: não configurados neste ambiente.
+- Remote público: configurado após a análise inicial em https://github.com/Churinti/neurosound.
 - Ambiente de produção real, domínio, host e telemetria em operação: não configurados no repositório.
-- Licença/origem de docs/tTIS-review.pdf: não declarada; o PDF não é relicenciado pela AGPL do projeto.
+- Licença/origem de docs/tTIS-review.pdf: não declarada; o PDF não é versionado, não é redistribuído e não é relicenciado pela AGPL do projeto.
 -->

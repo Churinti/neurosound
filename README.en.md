@@ -211,7 +211,7 @@ Projeto Neurosound/
     ├── VALIDATION-PROTOCOL.md  # Study design, power, blinding, analysis
     ├── ideia0.txt              # Original conversation
     ├── NeuroSound-SDD.txt      # SDD v1 (historical)
-    └── tTIS-review.pdf         # tTIS electrical hardware review
+    └── tTIS-review.pdf         # Local reference (not versioned; see the notice in section 12)
 ```
 
 ### Main flow
@@ -679,7 +679,7 @@ Third-party dependencies keep their own licenses:
 | `@sveltejs/vite-plugin-svelte` | MIT |
 | `svelte-check` | MIT |
 
-> `docs/tTIS-review.pdf` is third-party reference material. Its origin and license are not declared in the repository; it is **not** relicensed by the project's AGPL. Confirm the rights before redistributing it publicly.
+> `docs/tTIS-review.pdf` is third-party reference material. Its origin and license are not declared, so it is **neither versioned nor redistributed** by this repository and is **not** relicensed by the project's AGPL. It stays in the local environment until the rights are confirmed.
 
 ---
 
@@ -782,7 +782,7 @@ Any real charge is a separate project — not a hidden switch in the UI.
 | [`docs/VALIDATION-PROTOCOL.md`](docs/VALIDATION-PROTOCOL.md) | Study design, power, tasks, blinding, analysis |
 | [`docs/ideia0.txt`](docs/ideia0.txt) | Original conversation that started the project |
 | [`docs/NeuroSound-SDD.txt`](docs/NeuroSound-SDD.txt) | SDD v1 (historical) |
-| [`docs/tTIS-review.pdf`](docs/tTIS-review.pdf) | tTIS electrical hardware review |
+| `docs/tTIS-review.pdf` | tTIS electrical hardware review — local reference, not redistributed |
 
 ---
 
@@ -827,7 +827,7 @@ Information that could not be extracted:
 - Docker: no Dockerfile or docker-compose.yml.
 - Database: no schema, migrations, ORM, or connection.
 - Test coverage: no unit test runner or coverage report.
-- Public remote, repository URL, and nominal authorship: not configured in this environment.
+- Public remote: configured after the initial analysis at https://github.com/Churinti/neurosound.
 - Real production environment, domain, host, and running telemetry: not configured in the repository.
-- License/origin of docs/tTIS-review.pdf: not declared; the PDF is not relicensed by the project's AGPL.
+- License/origin of docs/tTIS-review.pdf: not declared; the PDF is not versioned, not redistributed, and not relicensed by the project's AGPL.
 -->
