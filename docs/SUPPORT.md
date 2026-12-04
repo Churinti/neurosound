@@ -46,7 +46,7 @@ Toda a configuração fica no bloco `APOIO` de `public/apoie.html`:
 
 ```js
 const APOIO = {
-  pixKey: '319c34c1-f659-443c-ad41-753acc89dafb',       // chave Pix (e-mail, telefone, CPF/CNPJ ou aleatória)
+  pixKey: '319c34c1-f659-443c-ad41-753acc89dafb', // chave Pix aleatória (EVP, formato UUID)
   pixName: 'Singularis Labs',  // nome exibido e usado no BR Code
   pixCity: 'RIO DE JANEIRO',   // campo 60 do BR Code; cidade do recebedor
   email: '',                   // apoio institucional (opcional)
