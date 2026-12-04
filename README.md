@@ -1,10 +1,19 @@
 <a id="topo"></a>
 
+<p align="center">
+  <img
+    src="docs/assets/neurosound-logo.png"
+    alt="NeuroSound — aTIS: cérebro estilizado com ondas sonoras e anéis, sobre fundo escuro"
+    width="720"
+  />
+</p>
+
 # 🎧 NeuroSound — aTIS
 
 **Sintetizador neuroacústico em tempo real para pesquisa:** batimentos binaurais, modulação monaural isocrônica, acoplamento theta–gamma, ITD fracionário, sham, sorteio cego e registro de sessões — com um harness que mede o áudio renderizado por FFT.
 
 [![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.0-5eead4?style=flat-square)](#identidade)
+[![Demo](https://img.shields.io/badge/demo-churinti.github.io%2Fneurosound-5eead4?style=flat-square)](https://churinti.github.io/neurosound/)
 [![Status](https://img.shields.io/badge/status-prot%C3%B3tipo%20de%20pesquisa-fbbf24?style=flat-square)](#ciencia)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178c6?style=flat-square&logo=typescript&logoColor=white)](#stack)
 [![Svelte](https://img.shields.io/badge/Svelte-5.60-ff3e00?style=flat-square&logo=svelte&logoColor=white)](#stack)
@@ -67,6 +76,7 @@
 | **Idioma da interface** | Português do Brasil (`pt-BR`) |
 | **Status** | Protótipo de pesquisa; não é produto médico nem comercial |
 | **Repositório** | [`github.com/Churinti/neurosound`](https://github.com/Churinti/neurosound) |
+| **Demo** | [`churinti.github.io/neurosound`](https://churinti.github.io/neurosound/) |
 | **Licença** | AGPL-3.0-or-later (ver [seção 12](#licenca)) |
 
 ### O problema que ele resolve
@@ -95,6 +105,20 @@ Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe 
 | Ferramenta de pesquisa com registro e análise pareada | Prova de “entrainment” cortical |
 | Analogia de engenharia do tTIS | Replicação física do tTIS elétrico |
 | App local-first, sem conta e sem backend | Produto SaaS ou serviço de assinatura |
+
+### Interface
+
+<p align="center">
+  <a href="https://churinti.github.io/neurosound/">
+    <img
+      src="docs/assets/neurosound-screenshot.png"
+      alt="Captura da tela principal do NeuroSound: campo acústico, protocolos, transporte, análise e parâmetros"
+      width="100%"
+    />
+  </a>
+  <br />
+  <sub>Tela principal — <a href="https://churinti.github.io/neurosound/">abra a demo</a> e ouça com volume baixo.</sub>
+</p>
 
 ---
 
@@ -171,7 +195,8 @@ Projeto Neurosound/
 ├── public/
 │   ├── atis-processor.js       # AudioWorkletProcessor: DSP completo, sem imports
 │   ├── ajuda.html              # Ajuda rápida estática, aberta pelo atalho Ajuda
-│   └── apoie.html              # Página de apoio (Pix/Buy Me a Coffee/institucional), sem scripts externos
+│   ├── apoie.html              # Página de apoio (Pix/Buy Me a Coffee/institucional), sem scripts externos
+│   └── favicon.svg             # Ícone da aba, derivado da marca do app
 │
 ├── src/
 │   ├── main.ts                 # mount(App) no #app
@@ -203,6 +228,9 @@ Projeto Neurosound/
 │   └── worklet-hash.mjs        # Imprime o SHA-256 do worklet (Node)
 │
 └── docs/
+    ├── assets/
+    │   ├── neurosound-logo.png      # Logo usado no README
+    │   └── neurosound-screenshot.png # Captura da interface principal
     ├── DECISIONS.md            # Correções da v1 → v2, com justificativa técnica
     ├── DISCOVERY.md            # Como descobrir se algo funciona (e como não se enganar)
     ├── HELP.md                 # Guia de uso completo (controles, sessões, análise)
@@ -428,7 +456,17 @@ npm run preview
 
 ### Deploy
 
-Como o resultado é estático, qualquer host de arquivos serve: Nginx, GitHub Pages, Netlify, Vercel, Cloudflare Pages ou um bucket S3. Não há Docker, função serverless ou banco. <!-- inferido: não há configuração de deploy no repositório; os hosts citados são exemplos genéricos. -->
+O deploy público é automático: todo push em `main` dispara o workflow
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), que roda `npm run check`, builda
+com `BASE_PATH=/neurosound/` e publica em **GitHub Pages**:
+
+**https://churinti.github.io/neurosound/**
+
+O `base` do Vite vem de `BASE_PATH` (vazio = `/`, para dev e preview locais). O workflow
+também valida que `dist/atis-processor.js`, `dist/ajuda.html` e `dist/apoie.html` existem antes
+de publicar. Para outro host estático, basta buildar sem `BASE_PATH` e servir `dist/`.
+
+Não há Docker, função serverless ou banco.
 
 ### Docker
 
@@ -818,9 +856,10 @@ Arquivos analisados para este README:
 - src/main.ts, src/App.svelte, src/app.css, src/vite-env.d.ts
 - src/lib/protocols.ts, engine.ts, analysis.ts, selftest.ts, session.ts, worklet.ts, profile.ts
 - src/components/HeadStage.svelte, Scope.svelte, Slider.svelte, Diagnostics.svelte, Sessions.svelte, Profile.svelte, ParticipantView.svelte, PinDialog.svelte
-- public/atis-processor.js, public/ajuda.html, public/apoie.html
+- public/atis-processor.js, public/ajuda.html, public/apoie.html, public/favicon.svg
+- docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png
 - scripts/analyze_sessions.py, scripts/worklet-hash.mjs
-- .github/workflows/ci.yml, LICENSE
+- .github/workflows/ci.yml, .github/workflows/deploy.yml, LICENSE
 - docs/DECISIONS.md, docs/DISCOVERY.md, docs/HELP.md, docs/PRIVACY.md, docs/SCOPE.md, docs/SUPPORT.md, docs/VALIDATION-PROTOCOL.md
 - README.md anterior
 

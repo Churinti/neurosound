@@ -11,7 +11,7 @@
     "skipLibCheck": true,
     "allowJs": true,
     "checkJs": false,
-    "types": ["svelte", "vite/client"]
+    "types": ["svelte", "vite/client", "node"]
   },
   "include": ["src/**/*.ts", "src/**/*.svelte", "src/**/*.d.ts", "vite.config.ts"]
 }

@@ -20,5 +20,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Source images (optimized copies live in docs/assets/).
+image/
+
 # Third-party reference PDF: origin/license not confirmed, do not redistribute.
 docs/tTIS-review.pdf

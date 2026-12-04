@@ -1,5 +1,13 @@
 <a id="topo"></a>
 
+<p align="center">
+  <img
+    src="assets/neurosound-logo.png"
+    alt="NeuroSound — aTIS: cérebro estilizado com ondas sonoras e anéis, sobre fundo escuro"
+    width="560"
+  />
+</p>
+
 # 📖 NeuroSound — Guia de uso
 
 > **Resumo:** este guia explica como usar o NeuroSound, o que cada controle faz, como
@@ -110,6 +118,16 @@ npm run preview
 | **Diagnóstico do sinal** | 16 testes offline do worklet. |
 | **Perfil** | Dados locais e telemetria opt-in. |
 | **Rodapé** | Aviso científico, atalho **Ajuda** e link **Apoiar o projeto**. |
+
+<p align="center">
+  <img
+    src="assets/neurosound-screenshot.png"
+    alt="Tela principal do NeuroSound: campo acústico, protocolos, transporte, análise e parâmetros"
+    width="100%"
+  />
+  <br />
+  <sub>Tela principal na versão 1.1 (tema escuro).</sub>
+</p>
 
 O selo no topo mostra a taxa de amostragem **real** depois que a primeira sessão
 inicia (o navegador pode usar 44,1 kHz ou 48 kHz conforme o dispositivo). O harness
