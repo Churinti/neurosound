@@ -18,8 +18,6 @@ jobs:
   build:
     name: Build for Pages
     runs-on: ubuntu-latest
-    env:
-      BASE_PATH: /neurosound/
     steps:
       - uses: actions/checkout@v4
 
@@ -34,7 +32,7 @@ jobs:
       - name: Type and accessibility check
         run: npm run check
 
-      - name: Production build for /neurosound/
+      - name: Production build for the custom domain root
         run: npm run build
 
       - name: Verify static assets
@@ -42,6 +40,7 @@ jobs:
           test -f dist/atis-processor.js
           test -f dist/ajuda.html
           test -f dist/apoie.html
+          test -f dist/CNAME
 
       - uses: actions/configure-pages@v5
 

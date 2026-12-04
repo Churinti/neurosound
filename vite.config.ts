@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-// GitHub Pages serves the project from /neurosound/. Local dev and preview
-// stay at /, and CI builds for Pages by setting BASE_PATH=/neurosound/.
+// GitHub Pages serves the project at the custom domain root
+// (https://neurosound.singularislabs.com.br/). Local dev and preview also use /.
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({

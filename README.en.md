@@ -13,7 +13,7 @@
 **A real-time neuroacoustic synthesizer for research:** binaural beats, isochronic monaural modulation, theta–gamma coupling, fractional ITD, sham conditions, blind allocation, and a session log — plus a harness that measures the rendered audio with FFT.
 
 [![Version](https://img.shields.io/badge/version-1.1.0-5eead4?style=flat-square)](#identity)
-[![Demo](https://img.shields.io/badge/demo-churinti.github.io%2Fneurosound-5eead4?style=flat-square)](https://churinti.github.io/neurosound/)
+[![Demo](https://img.shields.io/badge/demo-neurosound.singularislabs.com.br-5eead4?style=flat-square)](https://neurosound.singularislabs.com.br/)
 [![Status](https://img.shields.io/badge/status-research%20prototype-fbbf24?style=flat-square)](#science)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178c6?style=flat-square&logo=typescript&logoColor=white)](#stack)
 [![Svelte](https://img.shields.io/badge/Svelte-5.60-ff3e00?style=flat-square&logo=svelte&logoColor=white)](#stack)
@@ -28,7 +28,7 @@
 
 [Português (BR)](README.md) · **English**
 
-> ▶️ **Demo:** **[https://churinti.github.io/neurosound/](https://churinti.github.io/neurosound/)**
+> ▶️ **Demo:** **[https://neurosound.singularislabs.com.br/](https://neurosound.singularislabs.com.br/)**
 > — runs in the browser, needs no install, and asks for a click to start audio. Use headphones and
 > start at low volume.
 
@@ -80,7 +80,7 @@
 | **UI language** | Brazilian Portuguese (`pt-BR`) |
 | **Status** | Research prototype; neither a medical nor a commercial product |
 | **Repository** | [`github.com/Churinti/neurosound`](https://github.com/Churinti/neurosound) |
-| **Demo** | [`churinti.github.io/neurosound`](https://churinti.github.io/neurosound/) |
+| **Demo** | [`neurosound.singularislabs.com.br`](https://neurosound.singularislabs.com.br/) |
 | **License** | AGPL-3.0-or-later (see [section 12](#license)) |
 
 ### The problem it solves
@@ -113,7 +113,7 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
 ### Interface
 
 <p align="center">
-  <a href="https://churinti.github.io/neurosound/">
+  <a href="https://neurosound.singularislabs.com.br/">
     <img
       src="docs/assets/neurosound-screenshot.png"
       alt="Screenshot of the NeuroSound main screen: acoustic field, protocols, transport, analysis, and parameters"
@@ -121,7 +121,7 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
     />
   </a>
   <br />
-  <sub>Main screen — <a href="https://churinti.github.io/neurosound/">open the demo</a> and listen at low volume.</sub>
+  <sub>Main screen — <a href="https://neurosound.singularislabs.com.br/">open the demo</a> and listen at low volume.</sub>
 </p>
 
 <p align="center">
@@ -473,13 +473,16 @@ npm run preview
 
 Public deployment is automatic: every push to `main` triggers
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs `npm run check`,
-builds with `BASE_PATH=/neurosound/`, and publishes to **GitHub Pages**:
+builds at the root (empty `BASE_PATH`), and publishes to **GitHub Pages** with the custom domain
+declared in `public/CNAME`:
 
-**https://churinti.github.io/neurosound/**
+**https://neurosound.singularislabs.com.br/**
 
-Vite's `base` comes from `BASE_PATH` (empty = `/`, for local dev and preview). The workflow also
-checks that `dist/atis-processor.js`, `dist/ajuda.html`, and `dist/apoie.html` exist before
-publishing. For another static host, build without `BASE_PATH` and serve `dist/`.
+The subdomain's DNS is a `CNAME` to `churinti.github.io`, and GitHub Pages issues the HTTPS
+certificate. Vite's `base` comes from `BASE_PATH` (empty = `/`, used by the demo and local dev).
+The workflow also checks that `dist/atis-processor.js`, `dist/ajuda.html`, `dist/apoie.html`, and
+`dist/CNAME` exist before publishing. For another static host, build without `BASE_PATH` and
+serve `dist/`.
 
 There is no Docker, serverless function, or database.
 
