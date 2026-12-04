@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060911" />
+    <meta
+      name="description"
+      content="Ajuda rápida do NeuroSound: primeira sessão, controles, modo cego, modo participante, dados e diagnóstico."
+    />
+    <title>Ajuda — NeuroSound aTIS</title>
+    <style>
+      :root {
+        --bg: #060911;
+        --card: rgba(255, 255, 255, 0.045);
+        --line: rgba(255, 255, 255, 0.09);
+        --line-strong: rgba(255, 255, 255, 0.16);
+        --text: #e8eefa;
+        --muted: #8d9db6;
+        --dim: #5d6c85;
+        --accent: #5eead4;
+        --accent-2: #818cf8;
+        --warn: #fbbf24;
+        --radius: 18px;
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          radial-gradient(60rem 40rem at 12% -10%, rgba(94, 234, 212, 0.09), transparent 60%),
+          radial-gradient(50rem 36rem at 92% 6%, rgba(129, 140, 248, 0.1), transparent 62%),
+          radial-gradient(40rem 40rem at 50% 110%, rgba(251, 191, 36, 0.05), transparent 60%);
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 1;
+        width: min(860px, 100%);
+        margin: 0 auto;
+        padding: 28px 22px 48px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding-bottom: 26px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 14px rgba(94, 234, 212, 0.7);
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px dotted rgba(94, 234, 212, 0.4);
+      }
+
+      a:hover {
+        border-bottom-style: solid;
+      }
+
+      .back {
+        font-size: 0.78rem;
+        color: var(--muted);
+        border-bottom: none;
+      }
+
+      .back:hover {
+        color: var(--text);
+      }
+
+      .hero {
+        padding: 10px 0 26px;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.22em;
+        color: var(--accent);
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(1.5rem, 4.4vw, 2.15rem);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 66ch;
+        color: var(--muted);
+      }
+
+      nav.toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 24px;
+      }
+
+      nav.toc a {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: rgba(0, 0, 0, 0.18);
+        color: var(--muted);
+        font-size: 0.78rem;
+        border-bottom: 1px solid var(--line-strong);
+      }
+
+      nav.toc a:hover {
+        color: var(--text);
+        border-color: rgba(94, 234, 212, 0.4);
+      }
+
+      .card {
+        margin: 0 0 16px;
+        padding: 22px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.07), var(--card) 42%, rgba(255, 255, 255, 0.014));
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      h3 {
+        margin: 16px 0 6px;
+        font-size: 1rem;
+      }
+
+      h3:first-of-type {
+        margin-top: 0;
+      }
+
+      p {
+        margin: 0 0 10px;
+      }
+
+      ul,
+      ol {
+        margin: 0 0 10px;
+        padding-left: 20px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      li {
+        margin: 5px 0;
+      }
+
+      li strong {
+        color: var(--text);
+      }
+
+      .table-scroll {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--dim);
+        font-weight: 600;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      td {
+        color: var(--muted);
+      }
+
+      td strong {
+        color: var(--text);
+      }
+
+      .note {
+        margin: 12px 0 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        background: rgba(251, 191, 36, 0.07);
+        color: #f3d99a;
+        font-size: 0.84rem;
+      }
+
+      .note strong {
+        color: #ffe9b8;
+      }
+
+      code {
+        font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+        font-size: 0.92em;
+        color: var(--text);
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding-top: 18px;
+        font-size: 0.74rem;
+        color: var(--dim);
+      }
+
+      footer a {
+        border-bottom: none;
+      }
+
+      .foot-links {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 560px) {
+        .card {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="brand"><span class="dot"></span>NeuroSound · aTIS</span>
+        <a class="back" href="./">← Voltar ao app</a>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="eyebrow">ajuda rápida</p>
+          <h1>Como usar o NeuroSound sem se perder.</h1>
+          <p class="lede">
+            Esta é a versão curta. O guia completo, com o mapa de cada controle, protocolos,
+            análise estatística e solução de problemas, está em <code>docs/HELP.md</code> no
+            repositório do projeto.
+          </p>
+        </section>
+
+        <nav class="toc" aria-label="Atalhos">
+          <a href="#primeira">Primeira sessão</a>
+          <a href="#tela">Mapa da tela</a>
+          <a href="#cego">Cego e sham</a>
+          <a href="#participante">Modo participante</a>
+          <a href="#dados">Dados</a>
+          <a href="#diagnostico">Diagnóstico</a>
+          <a href="#seguranca">Segurança</a>
+        </nav>
+
+        <section class="card">
+          <h2 id="primeira">Primeira sessão em 5 minutos</h2>
+          <ol>
+            <li>Coloque um fone <strong>estéreo</strong> e comece com o volume do sistema baixo.</li>
+            <li>Escolha um protocolo (o padrão é <strong>Foco</strong>).</li>
+            <li>Confira a duração: 10, 20 ou 30 minutos.</li>
+            <li>Clique em <strong>Iniciar sessão</strong>.</li>
+            <li>Ajuste o <strong>Volume</strong> aos poucos (0–90%).</li>
+            <li>Clique em <strong>Encerrar sessão</strong> ou espere o timer chegar a zero.</li>
+            <li>Preencha o resultado da última sessão (foco, calma, alerta e tarefa, se houver).</li>
+            <li>Exporte o CSV em <strong>Registro de sessões</strong> antes de limpar o navegador.</li>
+          </ol>
+          <p class="note">
+            <strong>O áudio precisa de um clique.</strong> Se você recarregar a página, o navegador
+            pode suspender o som até o próximo gesto. O selo no topo mostra a taxa real do
+            dispositivo (44,1 kHz ou 48 kHz) depois que a primeira sessão inicia.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="tela">Mapa da tela</h2>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Área</th><th>O que faz</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Campo acústico</strong></td><td>Visualiza o envelope; em sessão cega mostra 0,2 Hz para não revelar a condição.</td></tr>
+                <tr><td><strong>Análise</strong></td><td>Osciloscópio e medidores de RMS e pico do sinal renderizado.</td></tr>
+                <tr><td><strong>Protocolo</strong></td><td>Presets com modo, banda e duração sugerida.</td></tr>
+                <tr><td><strong>Transporte</strong></td><td>Iniciar/Encerrar, timer regressivo e duração.</td></tr>
+                <tr><td><strong>Parâmetros</strong></td><td>Nove controles ao vivo; travados durante sessão cega.</td></tr>
+                <tr><td><strong>Condição experimental</strong></td><td>Manual (ativa/sham) ou Cega (sorteio balanceado).</td></tr>
+                <tr><td><strong>Registro de sessões</strong></td><td>Código, condição oculta, histórico, PIN e exportação.</td></tr>
+                <tr><td><strong>Diagnóstico</strong></td><td>16 testes offline do worklet, incluindo 44,1 kHz.</td></tr>
+                <tr><td><strong>Perfil</strong></td><td>Dados locais e telemetria opt-in.</td></tr>
+                <tr><td><strong>Rodapé</strong></td><td>Ajuda, aviso científico e link para apoiar o projeto.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 id="cego">Cego e sham</h2>
+          <p>
+            Em <strong>Manual</strong>, você escolhe a condição. Em <strong>Cega</strong>, o app
+            sorteia a condição, oculta o rótulo e trava os parâmetros durante a sessão.
+          </p>
+          <ul>
+            <li><strong>Sham silencioso:</strong> remove o offset de Δf e mantém portadora, CFC e ruído.</li>
+            <li><strong>Sham destoante:</strong> troca o envelope por 0,2 Hz, fora das bandas-alvo.</li>
+            <li>O sorteio é balanceado por participante; o PIN do experimentador protege a revelação.</li>
+          </ul>
+          <p class="note">
+            <strong>Limite honesto:</strong> sham silencioso é detectável e auto-relato é
+            exploratório. Cegamento reduz viés, não o elimina.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="participante">Modo participante</h2>
+          <p>
+            O botão <strong>Modo participante</strong> abre uma tela mínima, com o essencial para
+            a sessão e sem os controles do experimentador. Defina um PIN antes de usar.
+          </p>
+          <ul>
+            <li>O participante vê apenas iniciar/encerrar, tempo e volume.</li>
+            <li>Para sair, é exigido o PIN de experimentador.</li>
+            <li>O PIN protege contra acidente, não contra um adversário com acesso ao navegador.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2 id="dados">Dados e privacidade</h2>
+          <ul>
+            <li>Tudo fica no <code>localStorage</code> do seu navegador; não há backend nem conta.</li>
+            <li>O CSV exportado tem 29 colunas e inclui a versão do app e o SHA-256 do worklet.</li>
+            <li>A telemetria é <strong>opt-in</strong>, desligada por padrão e agregada; sem IDs, horários, notas ou perfis.</li>
+            <li>Limpar os dados do site apaga o histórico. Exporte antes.</li>
+          </ul>
+          <p>
+            Detalhes de retenção e LGPD estão em <code>docs/PRIVACY.md</code>.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="diagnostico">Diagnóstico do sinal</h2>
+          <p>
+            A seção <strong>Diagnóstico</strong> roda 16 testes que medem o áudio renderizado por
+            FFT, não apenas o parâmetro pedido: continuidade, batimento, ITD, limitador e
+            latência. Treze testes rodam a 48 kHz e três extras cobrem 44,1 kHz.
+          </p>
+          <p>
+            Se algum teste falhar, não use o resultado da sessão como válido: recarregue, refaça
+            o diagnóstico e registre a versão e o hash exibidos.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="seguranca">Segurança auditiva</h2>
+          <ul>
+            <li>Comece com volume baixo; o app não mede SPL.</li>
+            <li>Não use por mais de 60 minutos seguidos.</li>
+            <li>Pare se sentir desconforto, dor, tontura ou zumbido.</li>
+            <li>O app é um protótipo de pesquisa, não um dispositivo médico.</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        <span>NeuroSound · aTIS v1.1 · protótipo de pesquisa · sem claims clínicos</span>
+        <span class="foot-links">
+          <a href="./">Voltar ao app</a>
+          <a href="./apoie.html">Apoiar o projeto</a>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>

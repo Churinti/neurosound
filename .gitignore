@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.vite/
+*.local
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment: keep the example, ignore real values.
+.env
+.env.*
+!.env.example
+
+# TypeScript / test artifacts.
+*.tsbuildinfo
+coverage/
+
+# Python artifacts from scripts/.
+__pycache__/
+*.py[cod]
+.pytest_cache/

@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060911" />
+    <meta
+      name="description"
+      content="Como apoiar o NeuroSound: projeto de pesquisa gratuito, sem anúncios, sem paywall e sem rastreamento."
+    />
+    <title>Apoiar o NeuroSound — aTIS</title>
+    <style>
+      :root {
+        --bg: #060911;
+        --card: rgba(255, 255, 255, 0.045);
+        --line: rgba(255, 255, 255, 0.09);
+        --line-strong: rgba(255, 255, 255, 0.16);
+        --text: #e8eefa;
+        --muted: #8d9db6;
+        --dim: #5d6c85;
+        --accent: #5eead4;
+        --accent-2: #818cf8;
+        --radius: 18px;
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          radial-gradient(60rem 40rem at 12% -10%, rgba(94, 234, 212, 0.09), transparent 60%),
+          radial-gradient(50rem 36rem at 92% 6%, rgba(129, 140, 248, 0.1), transparent 62%),
+          radial-gradient(40rem 40rem at 50% 110%, rgba(251, 191, 36, 0.05), transparent 60%);
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 1;
+        width: min(820px, 100%);
+        margin: 0 auto;
+        padding: 28px 22px 48px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding-bottom: 26px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 14px rgba(94, 234, 212, 0.7);
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px dotted rgba(94, 234, 212, 0.4);
+      }
+
+      a:hover {
+        border-bottom-style: solid;
+      }
+
+      .back {
+        font-size: 0.78rem;
+        color: var(--muted);
+        border-bottom: none;
+      }
+
+      .back:hover {
+        color: var(--text);
+      }
+
+      .hero {
+        padding: 10px 0 30px;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.22em;
+        color: var(--accent);
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(1.5rem, 4.4vw, 2.15rem);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 62ch;
+        color: var(--muted);
+      }
+
+      .card {
+        margin: 0 0 16px;
+        padding: 22px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.07), var(--card) 42%, rgba(255, 255, 255, 0.014));
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+
+      .channels {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+
+      .channel {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.18);
+      }
+
+      .channel p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .label {
+        margin: 4px 0 0;
+        font-size: 0.66rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--dim);
+      }
+
+      .amounts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .amount {
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: rgba(0, 0, 0, 0.22);
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: color 0.15s, border-color 0.15s, background 0.15s;
+      }
+
+      .amount:hover {
+        color: var(--text);
+        border-color: rgba(94, 234, 212, 0.4);
+      }
+
+      .amount[aria-pressed='true'] {
+        color: #04211d;
+        border-color: var(--accent);
+        background: var(--accent);
+        font-weight: 700;
+      }
+
+      .amount-custom {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+
+      .amount-custom[hidden] {
+        display: none;
+      }
+
+      .amount-custom input {
+        width: 108px;
+        padding: 7px 10px;
+        border-radius: 9px;
+        border: 1px solid var(--line-strong);
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.84rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .amount-custom input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .pix-key {
+        display: block;
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--line-strong);
+        background: rgba(0, 0, 0, 0.3);
+        font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+        font-size: 0.82rem;
+        color: var(--text);
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+
+      .pix-meta {
+        margin: 0;
+        font-size: 0.74rem;
+        color: var(--dim);
+        overflow-wrap: anywhere;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 15px;
+        border-radius: 10px;
+        border: 1px solid rgba(94, 234, 212, 0.4);
+        background: linear-gradient(145deg, rgba(94, 234, 212, 0.24), rgba(129, 140, 248, 0.22));
+        color: #eafffb;
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        border-bottom: 1px solid rgba(94, 234, 212, 0.4);
+        transition: background 0.18s, border-color 0.18s;
+      }
+
+      .btn:hover {
+        background: linear-gradient(145deg, rgba(94, 234, 212, 0.32), rgba(129, 140, 248, 0.3));
+        border-color: rgba(94, 234, 212, 0.55);
+      }
+
+      .btn:focus-visible,
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .plain {
+        margin: 0 0 14px;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      .plain li {
+        margin: 4px 0;
+      }
+
+      .note {
+        margin: 12px 0 0;
+        font-size: 0.78rem;
+        color: var(--dim);
+      }
+
+      .note strong {
+        color: var(--muted);
+      }
+
+      code {
+        font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+        font-size: 0.92em;
+        color: var(--text);
+      }
+
+      .status {
+        margin: 0;
+        font-size: 0.78rem;
+        color: var(--accent);
+        min-height: 1.2em;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding-top: 18px;
+        font-size: 0.74rem;
+        color: var(--dim);
+      }
+
+      footer a {
+        border-bottom: none;
+      }
+
+      @media (max-width: 560px) {
+        .card {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="brand"><span class="dot"></span>NeuroSound · aTIS</span>
+        <a class="back" href="./">← Voltar ao app</a>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="eyebrow">apoio voluntário</p>
+          <h1>O NeuroSound é gratuito. Sem anúncios, sem paywall, sem rastreamento.</h1>
+          <p class="lede">
+            É um protótipo de pesquisa em estimulação acústica. Se ele ajudou em um estudo, uma aula
+            ou uma curiosidade, você pode apoiar a manutenção do projeto. O apoio é opcional e não
+            muda nada no app.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Como apoiar</h2>
+          <div class="channels" id="channels"></div>
+          <p class="note" id="no-channels" hidden>
+            Os canais de apoio ainda não foram publicados. O projeto continua gratuito e funcional;
+            esta página será atualizada quando o canal estiver definido.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Para onde vai o dinheiro</h2>
+          <ul class="plain">
+            <li>domínio e hospedagem do app e da documentação;</li>
+            <li>tempo de manutenção, testes e correções;</li>
+            <li>validação do protocolo e análise de dados de piloto;</li>
+            <li>acessibilidade e tradução da documentação.</li>
+          </ul>
+          <p class="note">
+            O apoio <strong>não compra</strong> influência sobre resultados, prioridade científica,
+            menção em publicação ou mudança de conclusão. Se um estudo não mostrar efeito, o
+            resultado é esse.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Transparência</h2>
+          <ul class="plain">
+            <li>Esta página não tem scripts de terceiros, cookies ou analytics.</li>
+            <li>O app não vende dados e não exibe anúncios.</li>
+            <li>
+              Ao clicar em um canal externo, você sai do app; o provedor de pagamento aplica a
+              política dele.
+            </li>
+            <li>O projeto não é dispositivo médico e não faz claims clínicos.</li>
+          </ul>
+          <p class="note">
+            Política de privacidade e detalhes de apoio ficam em <code>docs/PRIVACY.md</code> e
+            <code>docs/SUPPORT.md</code>, no repositório do projeto.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        <span>NeuroSound · aTIS v1.0 · protótipo de pesquisa · sem claims clínicos</span>
+        <a href="./">Voltar ao app</a>
+      </footer>
+    </div>
+
+    <script>
+      // ── Configuração (edite aqui) ──────────────────────────────────────
+      // Deixe vazio o que não quiser publicar. Nada aqui é enviado a
+      // terceiros: a página só monta os cartões localmente.
+      const APOIO = {
+        pixKey: '319c34c1-f659-443c-ad41-753acc89dafb', // chave Pix (e-mail, telefone em +55…, CPF/CNPJ ou aleatória)
+        pixName: 'Singularis Labs', // nome do recebedor exibido na página
+        pixCity: 'BRASIL', // campo 60 do BR Code; troque pela cidade do recebedor
+        email: '', // ex.: "apoio@seudominio.com.br" (apoio institucional)
+        bmcUrl: 'https://buymeacoffee.com/cervejahulc',
+        bmcLabel: 'Buy Me a Coffee',
+        amountPresets: [5, 10, 20] // valores sugeridos, em reais
+      };
+      // ───────────────────────────────────────────────────────────────────
+      //
+      // Notas para quem mantém a página:
+      // - Chave de telefone no padrão Pix é E.164 (+55DDNNNNNNNNN). Se a sua
+      //   aparece só com dígitos, confira no app do banco antes de publicar.
+      // - O BR Code abaixo é gerado no navegador (EMV + CRC16). Não há
+      //   requisição externa, QR de terceiro nem encurtador.
+      // - O valor escolhido entra no campo 54 do BR Code. Sem valor, o código
+      //   abre o Pix para a pessoa digitar quanto quiser.
+
+      const channels = document.getElementById('channels');
+      const noChannels = document.getElementById('no-channels');
+      let count = 0;
+
+      function card(title, description) {
+        const el = document.createElement('article');
+        el.className = 'channel';
+
+        const h = document.createElement('h3');
+        h.textContent = title;
+
+        const p = document.createElement('p');
+        p.textContent = description;
+
+        el.append(h, p);
+        return el;
+      }
+
+      function linkButton(label, href) {
+        const a = document.createElement('a');
+        a.className = 'btn';
+        a.href = href;
+        a.textContent = label;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        return a;
+      }
+
+      /* ------------------------------------------------------- BR Code */
+
+      /** CRC16/CCITT-FALSE, o checksum exigido pelo padrão Pix (EMV). */
+      function crc16(text) {
+        let crc = 0xffff;
+        for (let i = 0; i < text.length; i++) {
+          crc ^= text.charCodeAt(i) << 8;
+          for (let bit = 0; bit < 8; bit++) {
+            crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+          }
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+      }
+
+      /** Campo EMV: ID (2 dígitos) + tamanho (2 dígitos) + valor. */
+      function tlv(id, value) {
+        const text = String(value);
+        return `${id}${String(text.length).padStart(2, '0')}${text}`;
+      }
+
+      /** Nome/cidade do BR Code: ASCII, maiúsculo, sem pontuação. */
+      function normalize(text, max) {
+        return String(text)
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9 ]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, max);
+      }
+
+      /**
+       * Monta o BR Code estático. `amount` em reais; 0/NaN omite o campo 54.
+       * Sem cidade configurada, devolve '' e a página cai para a chave pura
+       * (o campo 60 é obrigatório no padrão, então não vale inventar).
+       */
+      function buildPix(amount) {
+        const key = String(APOIO.pixKey || '').trim();
+        const city = normalize(APOIO.pixCity || '', 15);
+        if (!key || !city) return '';
+
+        const name = normalize(APOIO.pixName || 'RECEBEDOR', 25) || 'RECEBEDOR';
+        const merchant = tlv('00', 'br.gov.bcb.pix') + tlv('01', key);
+
+        let payload = '';
+        payload += tlv('00', '01');
+        payload += tlv('26', merchant);
+        payload += tlv('52', '0000');
+        payload += tlv('53', '986');
+
+        const value = Number(amount);
+        if (Number.isFinite(value) && value > 0) {
+          payload += tlv('54', value.toFixed(2));
+        }
+
+        payload += tlv('58', 'BR');
+        payload += tlv('59', name);
+        payload += tlv('60', city);
+        payload += tlv('62', tlv('05', '***'));
+        payload += '6304';
+        return payload + crc16(payload);
+      }
+
+      const brl = (value) =>
+        `R$ ${value.toFixed(2).replace('.', ',')}`;
+
+      /* ------------------------------------------------------------ Pix */
+
+      if (APOIO.pixKey) {
+        count++;
+        const el = card(
+          'Pix',
+          'Transferência direta, sem intermediário. O código já inclui o valor quando você escolhe um.'
+        );
+
+        if (APOIO.pixName) {
+          const holder = document.createElement('p');
+          holder.textContent = `Recebedor: ${APOIO.pixName}`;
+          el.append(holder);
+        }
+
+        // ── Seletor de valor ────────────────────────────────────────
+        const amountLabel = document.createElement('p');
+        amountLabel.className = 'label';
+        amountLabel.id = 'amount-label';
+        amountLabel.textContent = 'Valor (opcional)';
+        el.append(amountLabel);
+
+        const amounts = document.createElement('div');
+        amounts.className = 'amounts';
+        amounts.setAttribute('role', 'group');
+        amounts.setAttribute('aria-labelledby', 'amount-label');
+
+        const customWrap = document.createElement('label');
+        customWrap.className = 'amount-custom';
+        customWrap.hidden = true;
+        customWrap.textContent = 'R$';
+
+        const customInput = document.createElement('input');
+        customInput.type = 'number';
+        customInput.inputMode = 'decimal';
+        customInput.min = '1';
+        customInput.max = '100000';
+        customInput.step = '0.01';
+        customInput.placeholder = '0,00';
+        customInput.setAttribute('aria-label', 'Outro valor em reais');
+        customWrap.append(customInput);
+
+        let selectedAmount = 0;
+        let selectedPreset = null;
+
+        const chips = [];
+
+        function syncChips() {
+          for (const chip of chips) {
+            const pressed =
+              chip.dataset.preset === 'custom'
+                ? selectedPreset === 'custom'
+                : selectedPreset !== 'custom' && Number(chip.dataset.preset) === selectedAmount;
+            chip.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+          }
+          customWrap.hidden = selectedPreset !== 'custom';
+        }
+
+        function refresh() {
+          const code = buildPix(selectedAmount);
+          const text = code || APOIO.pixKey;
+          payloadEl.textContent = text;
+          copyBtn.textContent = code ? 'Copiar código Pix' : 'Copiar chave Pix';
+
+          if (!code) {
+            amountNote.textContent =
+              selectedAmount > 0
+                ? `Valor escolhido: ${brl(selectedAmount)}. Informe esse valor no app do banco.`
+                : 'Copie a chave e informe o valor no app do banco.';
+          } else if (selectedAmount > 0) {
+            amountNote.textContent = `Código com ${brl(selectedAmount)} já embutido.`;
+          } else {
+            amountNote.textContent = 'Sem valor definido: o código abre o Pix para você digitar o valor.';
+          }
+        }
+
+        function choose(value, preset) {
+          selectedPreset = preset;
+          selectedAmount = preset === 'custom' ? 0 : value;
+          if (preset === 'custom') customInput.value = '';
+          syncChips();
+          // Focus only after the wrapper is visible; a hidden input cannot
+          // receive focus.
+          if (preset === 'custom') customInput.focus();
+          live.textContent = '';
+          refresh();
+        }
+
+        for (const preset of APOIO.amountPresets) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'amount';
+          chip.textContent = `R$ ${preset}`;
+          chip.dataset.preset = String(preset);
+          chip.setAttribute('aria-pressed', 'false');
+          chip.addEventListener('click', () => choose(preset, 'preset'));
+          chips.push(chip);
+          amounts.append(chip);
+        }
+
+        const customChip = document.createElement('button');
+        customChip.type = 'button';
+        customChip.className = 'amount';
+        customChip.textContent = 'Outro';
+        customChip.dataset.preset = 'custom';
+        customChip.setAttribute('aria-pressed', 'false');
+        customChip.addEventListener('click', () => choose(0, 'custom'));
+        chips.push(customChip);
+        amounts.append(customChip);
+
+        customInput.addEventListener('input', () => {
+          const raw = customInput.valueAsNumber;
+          const value = Number.isFinite(raw) && raw > 0 ? Math.min(Math.round(raw * 100) / 100, 100000) : 0;
+          selectedPreset = 'custom';
+          selectedAmount = value;
+          syncChips();
+          live.textContent = '';
+          refresh();
+        });
+
+        el.append(amounts, customWrap);
+
+        // ── Código / chave ──────────────────────────────────────────
+        const payloadEl = document.createElement('code');
+        payloadEl.className = 'pix-key';
+        payloadEl.id = 'pix-payload';
+        el.append(payloadEl);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn';
+        copyBtn.textContent = 'Copiar código Pix';
+        copyBtn.addEventListener('click', async () => {
+          const text = payloadEl.textContent || '';
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copiado ✓';
+            live.textContent = 'Código Pix copiado.';
+            window.setTimeout(refresh, 2200);
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(payloadEl);
+            const sel = window.getSelection();
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+            copyBtn.textContent = 'Selecione e copie';
+            live.textContent = 'Não foi possível copiar automaticamente; o código está selecionado.';
+            window.setTimeout(refresh, 2600);
+          }
+        });
+        el.append(copyBtn);
+
+        const amountNote = document.createElement('p');
+        amountNote.className = 'note';
+        amountNote.style.marginTop = '0';
+        el.append(amountNote);
+
+        const meta = document.createElement('p');
+        meta.className = 'pix-meta';
+        meta.append('Chave: ');
+        const metaKey = document.createElement('code');
+        metaKey.textContent = APOIO.pixKey;
+        meta.append(metaKey);
+        if (APOIO.pixName) meta.append(` · ${APOIO.pixName}`);
+        el.append(meta);
+
+        const live = document.createElement('p');
+        live.className = 'status';
+        live.setAttribute('aria-live', 'polite');
+        el.append(live);
+
+        syncChips();
+        refresh();
+        channels.append(el);
+      }
+
+      /* ---------------------------------------------------- Buy Me a Coffee */
+
+      if (APOIO.bmcUrl) {
+        count++;
+        const el = card(
+          'Buy Me a Coffee',
+          'Contribuição única ou mensal pelo site do Buy Me a Coffee. O valor é escolhido lá.'
+        );
+        el.append(linkButton(APOIO.bmcLabel, APOIO.bmcUrl));
+        channels.append(el);
+      }
+
+      /* -------------------------------------------------------- institucional */
+
+      if (APOIO.email) {
+        count++;
+        const el = card(
+          'Apoio institucional',
+          'Laboratórios, universidades e clínicas: licença de apoio, suporte e nota fiscal.'
+        );
+        const subject = encodeURIComponent('Apoio institucional — NeuroSound');
+        el.append(linkButton('Falar sobre apoio institucional', `mailto:${APOIO.email}?subject=${subject}`));
+        channels.append(el);
+      }
+
+      if (count === 0) {
+        noChannels.hidden = false;
+      }
+    </script>
+  </body>
+</html>
