@@ -759,14 +759,14 @@
           </div>
           <div style="margin-top:12px">
             <Slider
-              label="Direção do feixe (ITD)"
+              label="Direção percebida (ITD)"
               bind:value={params.itdBias}
               min={-0.0007}
               max={0.0007}
               step={0.00005}
               digits={3}
               unit="s"
-              hint="Atraso interaural estático: desloca o batimento para a esquerda ou direita."
+              hint="Atraso interaural estático: desloca a imagem percebida para a esquerda ou direita — não é um feixe físico."
             />
           </div>
 

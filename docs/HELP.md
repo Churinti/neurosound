@@ -39,12 +39,17 @@ no navegador:
 - **registro de sessões** com exportação CSV/JSON;
 - **16 diagnósticos** que medem o áudio renderizado, não apenas o parâmetro pedido.
 
+No modo **monaural**, o envelope existe fisicamente na cóclea. No modo **binaural**, o
+batimento é gerado pela comparação de fase no tronco encefálico — não há envelope
+acústico no ar.
+
 O que ele **não** é:
 
 | Não é | Por quê |
 |---|---|
 | Dispositivo médico | Não tem registro na Anvisa, não mede SPL e não trata doença. |
 | Replicação do tTIS | O tTIS elétrico cruza correntes no tecido; aqui o som vira disparo no nervo auditivo e a fase é calculada no tronco encefálico. É uma **analogia de engenharia**. |
+| Feixe acústico físico | O “feixe” é uma metáfora perceptual (ITD/ILD). Não há focalização de energia no cérebro; isso exigiria tFUS/LIFU, com outra técnica e outra regulação. |
 | Prova de efeito | O app permite **testar** hipóteses. Ele não confirma que elas funcionam. |
 | App de produtividade | Não há promessa de foco, QI, memória ou cura. |
 | Serviço online | Não há conta, backend, banco de dados nem sincronização. |
@@ -206,7 +211,7 @@ worklet.
 | **Profundidade (CFC)** | 0–1 | Quanto o theta modula o tom. | 0 desliga o CFC. |
 | **Movimento** | 0–2 Hz | Velocidade do vai-e-vem espacial. | 0 deixa estático. |
 | **Amplitude (espacial)** | 0–1 | Quanto o som se desloca (ITD/ILD). | ILD máximo ±4,5 dB; nunca silencia um ouvido. |
-| **Direção (ITD)** | −0,7 a +0,7 ms | Atraso interaural estático. | Desloca a imagem para um lado; use pouco. |
+| **Direção percebida (ITD)** | −0,7 a +0,7 ms | Atraso interaural estático. | Desloca a imagem percebida para um lado; não é um feixe físico. Use pouco. |
 | **Ruído** | 0–0,3 | Nível do mascaramento. | Ruído é intencional; não é defeito. |
 | **Volume** | 0–0,90 | Ganho de saída. | Não é SPL. Comece baixo. |
 
@@ -708,7 +713,7 @@ Detalhes, chaves e base legal: [`PRIVACY.md`](PRIVACY.md).
 - Não há PWA, áudio em segundo plano, sincronização, backend ou backup automático.
 - O selo de taxa de amostragem mostra a taxa do dispositivo depois do início; o harness
   offline cobre 48 kHz e 44,1 kHz, mas não mede a taxa real durante a sessão.
-- O app não replica o tTIS elétrico e não estimula seletivamente estruturas profundas.
+- O app não replica o tTIS elétrico, não faz tFUS/LIFU e não estimula seletivamente estruturas profundas. A “direção” é perceptual.
 
 Roadmap e estado real: [`README.md`](../README.md#limitacoes).
 

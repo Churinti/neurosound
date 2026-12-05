@@ -90,7 +90,7 @@
       g.stroke();
     }
 
-    // --- beam position ---------------------------------------------
+    // --- spatial (perceived) position -------------------------------
     const norm = clamp(itdBias / 0.0007, -1, 1);
     const sweep = clamp(Math.sin(Math.PI * 2 * spatialRate * t) * spatialDepth + norm, -1, 1);
     const px = sweep * R * 0.52;
@@ -100,7 +100,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(ph);
     const energy = clamp(level * 5, 0, 1);
 
-    // ear -> focus beams
+    // ear -> focus guides
     for (const s of [-1, 1]) {
       const ex = s * R * 0.88;
       const ey = R * 0.06;
@@ -205,4 +205,4 @@
   });
 </script>
 
-<canvas bind:this={canvas} class="stage-canvas" aria-label="Visualizador do feixe acústico"></canvas>
+<canvas bind:this={canvas} class="stage-canvas" aria-label="Visualizador da imagem espacial percebida"></canvas>

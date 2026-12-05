@@ -21,6 +21,9 @@ vire um produto incoerente.
 |---|---|
 | tTIS elétrico | corrente no crânio; hardware médico, Anvisa, risco real |
 | tDCS / tACS | idem; requer eletrodos e controle de corrente |
+| tFUS / LIFU | ultrassom focalizado exige arrays, correção de aberração, neuronavegação e segurança específica |
+| Cimática / Figuras de Chladni | padrões de onda estacionária não se aplicam ao crânio; condução óssea é difusa |
+| HRTF como modo padrão | depende do navegador, adiciona coloração e pode degradar o batimento; fica como experimento opcional |
 | **taVNS** | modalidade elétrica, alvo e aparelho diferentes (ver abaixo) |
 | Diagnóstico / tratamento | não é dispositivo médico; sem claims clínicos |
 | Medição de SPL | o app não conhece a sensibilidade do fone |

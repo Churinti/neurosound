@@ -873,7 +873,13 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 
 O NeuroSound parte do **tTIS** (estimulação transcraniana por interferência temporal), onde duas correntes de kHz se cruzam fisicamente no tecido e geram um envelope de baixa frequência no alvo profundo.
 
-No áudio, a física do batimento é parecida — mas **o local da interferência não é**. O som não se cruza dentro do crânio: ele vira disparo no nervo auditivo, e a diferença de fase é *calculada* no complexo olivar superior. O aTIS é, portanto, uma **analogia de engenharia**, não uma replicação do tTIS.
+No áudio, a física do batimento é parecida — mas **o local da interferência não é**. No modo **monaural**, o envelope de Δf existe fisicamente na cóclea. No modo **binaural**, cada ouvido recebe um tom contínuo e o batimento é gerado pela comparação de fase no tronco encefálico: não há envelope acústico no ar. O aTIS é, portanto, uma **analogia de engenharia**, não uma replicação do tTIS.
+
+### O “feixe” é perceptual, não físico
+
+A metáfora do feixe **não** é cimática (Figuras de Chladni). Padrões de onda estacionária exigem comprimento de onda compatível com a estrutura e condições de contorno rígidas. A 40 Hz, o comprimento de onda é de ~8,6 m no ar e ~38 m em tecido mole — muito maior que uma cabeça. O crânio é curvo, laminado e cheio de líquido, e a condução óssea excita a cóclea de forma difusa, não um ponto do córtex.
+
+Focalização física por som exigiria ultrassom (tFUS/LIFU, ~250–650 kHz, λ de poucos milímetros) com arrays defasados, correção de aberração craniana e neuronavegação — outra técnica, com outra segurança e outra regulação. O NeuroSound **não faz isso**. O que ele controla é a **imagem espacial percebida** por ITD fracionário (±0,7 ms) e ILD suave (±4,5 dB), além do envelope temporal. O rótulo “direção percebida” na interface reflete essa distinção.
 
 O que a literatura permite dizer com honestidade:
 
