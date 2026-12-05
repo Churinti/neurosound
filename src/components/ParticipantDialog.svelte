@@ -12,6 +12,9 @@
 
   let code = $state('');
   let error = $state<string | null>(null);
+  let dialogEl = $state<HTMLDivElement | undefined>(undefined);
+  let firstInput = $state<HTMLInputElement | undefined>(undefined);
+  let previousFocus: HTMLElement | null = null;
 
   // Reset every time the dialog opens, keeping the current code if any.
   $effect(() => {
@@ -20,6 +23,42 @@
       error = null;
     }
   });
+
+  // Move focus into the dialog and restore it to the opener on close.
+  $effect(() => {
+    if (!open) return;
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const timer = window.setTimeout(() => firstInput?.focus(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      previousFocus?.focus?.();
+    };
+  });
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onCancel();
+      return;
+    }
+    if (event.key !== 'Tab' || !dialogEl) return;
+    const focusable = Array.from(
+      dialogEl.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialogEl)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -46,12 +85,19 @@
 </script>
 
 {#if open}
-  <div class="modal-backdrop" role="presentation" onclick={backdrop}>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="participant-dialog-title">
+  <div class="modal-backdrop" role="presentation" onclick={backdrop} onkeydown={onKeydown}>
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="participant-dialog-title"
+      aria-describedby="participant-dialog-desc"
+      bind:this={dialogEl}
+    >
       <form class="modal-form" onsubmit={submit}>
         <h2 id="participant-dialog-title">Código do participante</h2>
 
-        <p class="hint modal-desc">
+        <p id="participant-dialog-desc" class="hint modal-desc">
           O código identifica o participante no registro local e pareia as sessões ativa × sham.
           Ele não é enviado a servidor. Se preferir, o app pode gerar um.
         </p>
@@ -65,12 +111,14 @@
             autocomplete="off"
             maxlength="24"
             placeholder="ex.: P01"
+            bind:this={firstInput}
             bind:value={code}
+            aria-describedby={error ? 'participant-dialog-error' : undefined}
           />
         </div>
 
         {#if error}
-          <p class="hint modal-error">{error}</p>
+          <p id="participant-dialog-error" class="hint modal-error" role="alert">{error}</p>
         {/if}
 
         <div class="modal-actions">

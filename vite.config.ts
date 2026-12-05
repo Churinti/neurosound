@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [svelte()],
   server: {
     port: 5173,
-    host: true
+    // Localhost by default; use VITE_DEV_HOST=0.0.0.0 for LAN testing.
+    host: process.env.VITE_DEV_HOST || 'localhost'
   },
   build: {
     target: 'es2022'

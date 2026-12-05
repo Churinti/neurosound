@@ -185,16 +185,28 @@ export async function sendTelemetry(payload: TelemetryPayload): Promise<void> {
   if (!url) {
     throw new Error('Nenhum endpoint configurado. Use “Exportar JSON” ou defina VITE_TELEMETRY_URL.');
   }
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  if (!response.ok) throw new Error(`O servidor respondeu ${response.status}.`);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
   try {
-    localStorage.setItem(LAST_SENT_KEY, new Date().toISOString());
-  } catch {
-    /* ignore */
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`O servidor respondeu ${response.status}.`);
+    try {
+      localStorage.setItem(LAST_SENT_KEY, new Date().toISOString());
+    } catch {
+      /* ignore */
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('O envio demorou demais (10 s). Verifique a conexão e tente de novo.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 

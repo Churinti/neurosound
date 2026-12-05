@@ -7,6 +7,7 @@
     mergeRecords,
     parseImport,
     setPin,
+    storageStatus,
     toCsv,
     toJson,
     verifyPin,
@@ -22,6 +23,8 @@
     currentCode: string | null;
     lastEnded: SessionRecord | null;
     revealed: boolean;
+    /** True while a session is running: history actions are frozen. */
+    locked: boolean;
     onLoad: (record: SessionRecord) => void;
     onEditResult: (record: SessionRecord) => void;
     onSaveRatings: (
@@ -43,6 +46,7 @@
     currentCode,
     lastEnded,
     revealed,
+    locked,
     onLoad,
     onEditResult,
     onSaveRatings,
@@ -60,19 +64,24 @@
   let reaction = $state<number | null | undefined>(null);
   let notes = $state('');
   let saved = $state(false);
+  let formError = $state<string | null>(null);
+  let loadedId = $state<string | null>(null);
 
   let pinOpen = $state(false);
   let pinMode = $state<'set' | 'verify'>('verify');
   let pin = $state('');
   let pinConfirm = $state('');
   let pinError = $state<string | null>(null);
+  let importError = $state<string | null>(null);
 
   let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
-  // Load the rating form whenever a different session ends.
+  // Load the rating form only when the session id changes. Saving updates
+  // `lastEnded` to a new object with the same id, so the form must not reset
+  // (that was losing unsaved/just-saved values when switching tabs).
   $effect(() => {
     const id = lastEnded?.id;
-    if (!id) return;
+    if (!id || id === loadedId) return;
     const rec = lastEnded;
     focus = rec?.ratings?.focus ?? 5;
     calm = rec?.ratings?.calm ?? 5;
@@ -80,8 +89,23 @@
     accuracy = rec?.accuracyPct ?? null;
     reaction = rec?.reactionMs ?? null;
     notes = rec?.notes ?? '';
-    saved = false;
+    // A record that already carries outcome data was saved before; show the
+    // badge again after the tab is remounted instead of pretending it is new.
+    saved = !!(
+      rec &&
+      (rec.ratings !== null ||
+        rec.accuracyPct !== null ||
+        rec.reactionMs !== null ||
+        rec.notes.trim() !== '')
+    );
+    formError = null;
+    loadedId = id;
   });
+
+  function edited(): void {
+    saved = false;
+    formError = null;
+  }
 
   function formatDate(iso: string): string {
     if (!iso) return '—';
@@ -130,7 +154,12 @@
         pinError = 'Os PINs não coincidem.';
         return;
       }
-      await setPin(pin);
+      try {
+        await setPin(pin);
+      } catch (e) {
+        pinError = e instanceof Error ? e.message : 'Não foi possível salvar o PIN.';
+        return;
+      }
       onReveal();
       pinOpen = false;
       pin = '';
@@ -148,8 +177,21 @@
 
   function save(): void {
     if (!lastEnded) return;
-    const acc = accuracy !== null && accuracy !== undefined && Number.isFinite(accuracy) ? accuracy : null;
-    const rt = reaction !== null && reaction !== undefined && Number.isFinite(reaction) ? reaction : null;
+    formError = null;
+    if (accuracy !== null && accuracy !== undefined) {
+      if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
+        formError = 'Acurácia deve ficar entre 0 e 100%.';
+        return;
+      }
+    }
+    if (reaction !== null && reaction !== undefined) {
+      if (!Number.isFinite(reaction) || reaction < 0) {
+        formError = 'Tempo de reação não pode ser negativo.';
+        return;
+      }
+    }
+    const acc = accuracy !== null && accuracy !== undefined ? accuracy : null;
+    const rt = reaction !== null && reaction !== undefined ? Math.round(reaction) : null;
     onSaveRatings(lastEnded.id, { focus, calm, alert }, acc, rt, notes.trim());
     saved = true;
   }
@@ -170,14 +212,12 @@
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    pinError = null;
+    importError = null;
     try {
       const incoming = parseImport(await file.text());
       onRecordsChange(mergeRecords(incoming));
     } catch (err) {
-      pinError = err instanceof Error ? err.message : 'Falha ao importar.';
-      pinOpen = true;
-      pinMode = hasPin() ? 'verify' : 'set';
+      importError = err instanceof Error ? err.message : 'Falha ao importar.';
     } finally {
       input.value = '';
     }
@@ -203,12 +243,28 @@
       {#if revealed}
         <button class="btn" onclick={onHide}>Ocultar condições</button>
       {:else}
-        <button class="btn" onclick={openPin}>Revelar condições</button>
+        <button
+          class="btn"
+          onclick={openPin}
+          disabled={locked}
+          title={locked ? 'Encerre a sessão para revelar as condições' : undefined}
+        >
+          Revelar condições
+        </button>
       {/if}
     </div>
   </div>
 
   <div class="card-body">
+    {#if !$storageStatus.available}
+      <div class="note warn" role="status" style="margin-bottom:16px">
+        <span>
+          <strong>Este navegador não está permitindo salvar.</strong> As sessões continuam na
+          memória desta aba, mas serão perdidas ao fechar. Exporte os dados antes de sair.
+        </span>
+      </div>
+    {/if}
+
     {#if pinOpen && !revealed}
       <form
         class="pin-box"
@@ -299,9 +355,33 @@
               {conditionLabel(lastEnded)}
             </p>
             <div class="ratings-row">
-              <Slider label="Foco" bind:value={focus} min={0} max={10} step={1} digits={0} />
-              <Slider label="Calma" bind:value={calm} min={0} max={10} step={1} digits={0} />
-              <Slider label="Alerta" bind:value={alert} min={0} max={10} step={1} digits={0} />
+              <Slider
+                label="Foco"
+                bind:value={focus}
+                min={0}
+                max={10}
+                step={1}
+                digits={0}
+                onInput={edited}
+              />
+              <Slider
+                label="Calma"
+                bind:value={calm}
+                min={0}
+                max={10}
+                step={1}
+                digits={0}
+                onInput={edited}
+              />
+              <Slider
+                label="Alerta"
+                bind:value={alert}
+                min={0}
+                max={10}
+                step={1}
+                digits={0}
+                onInput={edited}
+              />
             </div>
             <div class="split" style="margin-top:12px">
               <div class="field">
@@ -315,6 +395,7 @@
                   step="0.1"
                   placeholder="%"
                   bind:value={accuracy}
+                  oninput={edited}
                 />
               </div>
               <div class="field">
@@ -327,6 +408,7 @@
                   step="1"
                   placeholder="ms"
                   bind:value={reaction}
+                  oninput={edited}
                 />
               </div>
             </div>
@@ -338,6 +420,7 @@
                 rows="2"
                 placeholder="sono, cafeína, intercorrências…"
                 bind:value={notes}
+                oninput={edited}
               ></textarea>
             </div>
             <div class="session-actions" style="margin-top:10px">
@@ -348,6 +431,11 @@
                 </span>
               {/if}
             </div>
+            {#if formError}
+              <p class="hint" role="alert" style="color:var(--danger); margin:8px 0 0">
+                {formError}
+              </p>
+            {/if}
             <p class="hint" style="margin:8px 0 0">
               Auto-relato é exploratório. Para a hipótese primária, use uma tarefa externa
               (N-Back) e registre a acurácia aqui.
@@ -381,8 +469,22 @@
                   </div>
                 </div>
                 <div class="row-actions">
-                  <button class="btn" onclick={() => onEditResult(r)}>Resultado</button>
-                  <button class="btn" onclick={() => onLoad(r)}>Carregar</button>
+                  <button
+                    class="btn"
+                    onclick={() => onEditResult(r)}
+                    disabled={locked}
+                    title={locked ? 'Encerre a sessão para editar o resultado' : undefined}
+                  >
+                    Resultado
+                  </button>
+                  <button
+                    class="btn"
+                    onclick={() => onLoad(r)}
+                    disabled={locked}
+                    title={locked ? 'Encerre a sessão para carregar parâmetros' : undefined}
+                  >
+                    Carregar
+                  </button>
                 </div>
               </div>
             {/each}
@@ -392,8 +494,22 @@
         <div class="session-actions" style="margin-top:12px; flex-wrap:wrap">
           <button class="btn" onclick={exportCsv} disabled={!records.length}>Exportar CSV</button>
           <button class="btn" onclick={exportJson} disabled={!records.length}>Exportar JSON</button>
-          <button class="btn" onclick={() => fileInput?.click()}>Importar</button>
-          <button class="btn" onclick={clearAll} disabled={!records.length}>Limpar</button>
+          <button
+            class="btn"
+            onclick={() => fileInput?.click()}
+            disabled={locked}
+            title={locked ? 'Encerre a sessão para importar dados' : undefined}
+          >
+            Importar
+          </button>
+          <button
+            class="btn"
+            onclick={clearAll}
+            disabled={!records.length || locked}
+            title={locked ? 'Encerre a sessão para limpar o histórico' : undefined}
+          >
+            Limpar
+          </button>
           <input
             bind:this={fileInput}
             type="file"
@@ -402,6 +518,11 @@
             hidden
           />
         </div>
+        {#if importError}
+          <p class="hint" role="alert" style="color:var(--danger); margin:8px 0 0">
+            {importError}
+          </p>
+        {/if}
         <p class="hint" style="margin:8px 0 0">
           CSV para análise (Python/R/Excel). JSON preserva tudo e permite reimportar em outro
           navegador. Cada sessão nova grava o SHA-256 do worklet na coluna

@@ -8,6 +8,7 @@
     unit?: string;
     digits?: number;
     hint?: string;
+    onInput?: () => void;
   }
 
   let {
@@ -18,7 +19,8 @@
     step,
     unit = '',
     digits = 2,
-    hint = ''
+    hint = '',
+    onInput
   }: Props = $props();
 
   const id = `sl-${Math.random().toString(36).slice(2, 8)}`;
@@ -41,7 +43,16 @@
       {display}<span class="unit">{shownUnit}</span>
     </output>
   </div>
-  <input {id} type="range" {min} {max} {step} bind:value aria-label={label} />
+  <input
+    {id}
+    type="range"
+    {min}
+    {max}
+    {step}
+    bind:value
+    aria-label={label}
+    oninput={onInput}
+  />
   {#if hint}
     <p class="hint" style="margin:0">{hint}</p>
   {/if}

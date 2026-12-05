@@ -37,7 +37,8 @@
       g.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, specH + 11);
     }
 
-    const a = analyser;
+    // Do not read the analyser while paused: the overlay is all that shows.
+    const a = playing ? analyser : null;
     if (a) {
       if (freqBuf.length !== a.frequencyBinCount) freqBuf = new Float32Array(a.frequencyBinCount);
       if (timeBuf.length !== a.fftSize) timeBuf = new Float32Array(a.fftSize);
@@ -104,6 +105,7 @@
   $effect(() => {
     const c = canvas;
     if (!c) return;
+    const isPlaying = playing;
     const g = c.getContext('2d');
     if (!g) return;
 
@@ -124,8 +126,12 @@
     ro.observe(c);
 
     let raf = 0;
-    const loop = () => {
-      draw(g, w, h);
+    let last = -Infinity;
+    const loop = (now: number) => {
+      if (isPlaying || now - last >= 100) {
+        last = now;
+        draw(g, w, h);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

@@ -11,6 +11,7 @@
   import PinDialog from './components/PinDialog.svelte';
   import { AtisEngine, type ShamKind } from './lib/engine';
   import {
+    PARAM_RANGES,
     PROTOCOLS,
     findProtocol,
     type AtisParams,
@@ -27,6 +28,7 @@
     loadRecords,
     newCode,
     nextCondition,
+    returnCondition,
     saveBlind,
     saveParticipant,
     setPin,
@@ -47,7 +49,11 @@
 
   let playing = $state(false);
   let busy = $state(false);
+  let stopping = $state(false);
   let error = $state<string | null>(null);
+
+  // Wall-clock timer: a throttled/background tab must not stretch the session.
+  let sessionEndsAt = $state(0);
 
   let protocolId = $state(PROTOCOLS[0].id);
   let mode = $state<Mode>(PROTOCOLS[0].mode);
@@ -92,9 +98,11 @@
   const peakDb = $derived(peak > 0 ? 20 * Math.log10(peak) : -100);
   // In sham (and in blind mode) the visualiser must not reveal the active rate.
   const beatHz = $derived(blind ? 0.2 : sham === 'off' ? params.deltaFreq : 0.2);
-  // Structural controls are frozen during a blind session so the logged
-  // snapshot stays truthful.
+  // In a blind session the DSP controls are inert so the logged snapshot
+  // stays truthful. Structural controls (mode, duration, protocol, condition)
+  // are frozen during any session so the record matches what was played.
   const locked = $derived(blind && playing);
+  const structureLocked = $derived(playing || stopping);
   const meterPct = (db: number) => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 
   // Persist the blind preference and participant code across reloads.
@@ -144,13 +152,21 @@
     return () => cancelAnimationFrame(raf);
   });
 
-  // Session timer.
+  // Session timer. Recomputed from the wall clock so a throttled tab (or a
+  // delayed callback) cannot make the session longer than requested.
   $effect(() => {
     if (!playing) return;
-    const id = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) void stopSession();
-    }, 1000);
+    let fired = false;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((sessionEndsAt - Date.now()) / 1000));
+      remaining = left;
+      if (left <= 0 && !fired) {
+        fired = true;
+        void stopSession();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   });
 
@@ -224,22 +240,25 @@
   }
 
   function selectProtocol(p: Protocol) {
-    if (locked) return;
+    if (structureLocked) return;
     protocolId = p.id;
     mode = p.mode;
     params = { ...p.params };
     sessionMinutes = p.sessionMinutes;
     remaining = p.sessionMinutes * 60;
-    if (playing) {
-      engine.setMode(p.mode);
-      engine.applyParams(p.params, 0.35);
-    }
   }
 
   async function startSession() {
+    if (busy || stopping) return;
     busy = true;
     error = null;
+    let drawn: Condition | null = null;
+    let started = false;
     try {
+      // Prepare the audio graph first: drawing a blind condition must not be
+      // lost if the worklet fails to load.
+      await engine.init();
+
       // In blind mode the condition is drawn from a persisted balanced
       // queue and never shown while the session runs.
       const condition: Condition = blind
@@ -247,6 +266,8 @@
         : sham === 'off'
           ? 'active'
           : 'sham';
+      if (blind) drawn = condition;
+
       const effectiveSham: ShamKind = blind
         ? condition === 'sham'
           ? mode === 'binaural'
@@ -264,17 +285,20 @@
       engine.setNoiseType(noiseType);
       engine.setSham(effectiveSham);
       engine.applyParams({ ...params }, 0.05);
-      // Hash the worklet in parallel with starting the engine. It describes
-      // the exact DSP bytes, not a hand-maintained version string.
-      const [, dspVersion] = await Promise.all([engine.start(), workletSha256()]);
+
+      const startedAtMs = Date.now();
+      await engine.start();
+      started = true;
+
       analyser = engine.analyser;
       sampleRate = engine.sampleRate;
       remaining = sessionMinutes * 60;
+      sessionEndsAt = startedAtMs + sessionMinutes * 60_000;
       playing = true;
 
       const rec: SessionRecord = {
         id: newCode(records.map((r) => r.id)),
-        startedAt: new Date().toISOString(),
+        startedAt: new Date(startedAtMs).toISOString(),
         endedAt: '',
         condition,
         sham: effectiveSham,
@@ -292,14 +316,36 @@
         reactionMs: null,
         notes: '',
         appVersion: APP_VERSION,
-        dspVersion
+        // Filled in asynchronously; never blocks the audio start.
+        dspVersion: ''
       };
       currentSession = rec;
       lastEnded = null;
       // Persist at start too: an interrupted session is still data.
       records = appendRecord(rec);
       bumpStat('sessionsStarted');
+
+      void workletSha256().then((hash) => {
+        if (!hash) return;
+        records = updateRecord(rec.id, { dspVersion: hash });
+        if (currentSession?.id === rec.id) {
+          currentSession = { ...currentSession, dspVersion: hash };
+        }
+        if (lastEnded?.id === rec.id) {
+          lastEnded = records.find((r) => r.id === rec.id) ?? lastEnded;
+        }
+      });
     } catch (e) {
+      // A drawn condition that never played goes back to the queue.
+      if (drawn) returnCondition(drawn);
+      if (blind) sham = 'off';
+      if (started) {
+        try {
+          await engine.stop();
+        } catch {
+          /* best effort */
+        }
+      }
       error = e instanceof Error ? e.message : String(e);
     } finally {
       busy = false;
@@ -307,43 +353,64 @@
   }
 
   async function stopSession() {
+    if (stopping) return;
     const rec = currentSession;
+    if (!rec && !playing) return;
+
+    stopping = true;
     currentSession = null;
-    if (rec) {
-      const endedAt = new Date().toISOString();
-      const wallSec = Math.round((Date.now() - new Date(rec.startedAt).getTime()) / 1000);
-      const elapsedSec = Math.max(0, Math.min(rec.plannedMinutes * 60, wallSec));
-      // Volume may be adjusted during a participant session; record the final
-      // value so the log still describes what was actually played.
-      records = updateRecord(rec.id, {
-        endedAt,
-        elapsedSec,
-        params: { ...rec.params, masterGain: params.masterGain }
-      });
-      lastEnded = records.find((r) => r.id === rec.id) ?? null;
-    }
-    await engine.stop();
+    // Freeze the UI and the timer immediately; the fade runs below.
     playing = false;
-    if (blind) sham = 'off';
+    try {
+      if (rec) {
+        const endedAt = new Date().toISOString();
+        const wallSec = Math.round(
+          (Date.now() - new Date(rec.startedAt).getTime()) / 1000
+        );
+        const elapsedSec = Math.max(0, Math.min(rec.plannedMinutes * 60, wallSec));
+        // In manual mode the record describes the final state of the DSP.
+        // In blind mode the parameters were frozen at the start, so only the
+        // volume (which the participant may adjust) is refreshed.
+        const patch: Partial<SessionRecord> = {
+          endedAt,
+          elapsedSec,
+          params: blind ? { ...rec.params, masterGain: params.masterGain } : { ...params }
+        };
+        if (!blind) {
+          patch.mode = mode;
+          patch.noiseType = noiseType;
+        }
+        records = updateRecord(rec.id, patch);
+        lastEnded = records.find((r) => r.id === rec.id) ?? null;
+      }
+      await engine.stop();
+    } finally {
+      stopping = false;
+      if (blind) sham = 'off';
+    }
   }
 
   /** Restore a saved configuration (parameters only, not the condition). */
   function loadRecord(r: SessionRecord) {
+    if (structureLocked) return;
     protocolId = r.protocolId;
     mode = r.mode;
     noiseType = r.noiseType;
-    params = { ...r.params };
+    // Records are normalised on load, but clamp again in case a caller hands
+    // us a record built by hand (tests, dev console).
+    const clamped = { ...r.params };
+    for (const key of Object.keys(PARAM_RANGES) as (keyof AtisParams)[]) {
+      const range = PARAM_RANGES[key];
+      const value = clamped[key];
+      clamped[key] = Number.isFinite(value)
+        ? Math.min(range.max, Math.max(range.min, value))
+        : PROTOCOLS[0].params[key];
+    }
+    params = clamped;
     sessionMinutes = r.plannedMinutes;
     remaining = r.plannedMinutes * 60;
     if (r.participant) participant = r.participant;
-    const restoreSham = !r.blind || revealed ? r.sham : 'off';
-    sham = restoreSham;
-    if (playing) {
-      engine.setMode(r.mode);
-      engine.setNoiseType(r.noiseType);
-      engine.setSham(restoreSham);
-      engine.applyParams(r.params, 0.2);
-    }
+    sham = !r.blind || revealed ? r.sham : 'off';
   }
 
   function saveRatings(
@@ -353,18 +420,20 @@
     reaction: number | null,
     notes: string
   ) {
-    records = updateRecord(id, {
+    const updated = updateRecord(id, {
       ratings,
       accuracyPct: accuracy,
       reactionMs: reaction,
       notes
     });
-    // Keep `lastEnded` identity stable so the form does not reset while the
-    // experimenter is still editing it.
+    records = updated;
+    // Refresh the form source so remounting the tab restores the saved values.
+    lastEnded = updated.find((r) => r.id === id) ?? lastEnded;
   }
 
   /** Reopen the outcome form for a session picked from the history. */
   function editResult(r: SessionRecord) {
+    if (structureLocked) return;
     lastEnded = r;
   }
 
@@ -382,12 +451,13 @@
   }
 
   async function toggle() {
+    if (busy || stopping) return;
     if (playing) await stopSession();
     else await startSession();
   }
 
   function setSession(m: number) {
-    if (locked) return;
+    if (structureLocked) return;
     sessionMinutes = m;
     remaining = m * 60;
   }
@@ -464,7 +534,7 @@
     <button
       class="btn participant-enter"
       onclick={requestParticipantMode}
-      disabled={playing}
+      disabled={playing || stopping}
       title={playing ? 'Encerre a sessão atual primeiro' : 'Abre a tela mínima para o participante'}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -563,7 +633,8 @@
                 style={`--tone:${p.accent}`}
                 onclick={() => selectProtocol(p)}
                 aria-pressed={p.id === protocolId}
-                disabled={locked}
+                disabled={structureLocked}
+                title={structureLocked ? 'Encerre a sessão para alterar a estrutura' : undefined}
               >
                 <span class="name"><span class="swatch"></span>{p.name}</span>
                 <span class="band">{p.band}</span>
@@ -576,7 +647,7 @@
 
       <section class="card">
         <div class="transport">
-          <button class="play" class:stop={playing} onclick={toggle} disabled={busy}>
+          <button class="play" class:stop={playing} onclick={toggle} disabled={busy || stopping}>
             {#if busy}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 12a9 9 0 1 1-6.2-8.6" stroke-linecap="round" />
@@ -598,7 +669,12 @@
         <div class="card-body" style="padding-top:0">
           <div class="segmented">
             {#each [10, 20, 30] as m}
-              <button class:on={sessionMinutes === m} onclick={() => setSession(m)} disabled={locked}>
+              <button
+                class:on={sessionMinutes === m}
+                onclick={() => setSession(m)}
+                disabled={structureLocked}
+                title={structureLocked ? 'Encerre a sessão para alterar a duração' : undefined}
+              >
                 {m} min
               </button>
             {/each}
@@ -721,8 +797,22 @@
 
           <div class="section-label" style="margin-top:18px">Condição experimental</div>
           <div class="segmented" style="grid-template-columns: 1fr 1fr">
-            <button class:on={!blind} onclick={() => (blind = false)}>Manual</button>
-            <button class:on={blind} onclick={() => (blind = true)}>Cega</button>
+            <button
+              class:on={!blind}
+              onclick={() => (blind = false)}
+              disabled={structureLocked}
+              title={structureLocked ? 'Encerre a sessão para alterar a condição' : undefined}
+            >
+              Manual
+            </button>
+            <button
+              class:on={blind}
+              onclick={() => (blind = true)}
+              disabled={structureLocked}
+              title={structureLocked ? 'Encerre a sessão para alterar a condição' : undefined}
+            >
+              Cega
+            </button>
           </div>
 
           {#if blind}
@@ -732,10 +822,19 @@
             </p>
           {:else}
             <div class="segmented" style="grid-template-columns: 1fr 1fr; margin-top:8px">
-              <button class:on={sham === 'off'} onclick={() => (sham = 'off')}>Ativa</button>
+              <button
+                class:on={sham === 'off'}
+                onclick={() => (sham = 'off')}
+                disabled={structureLocked}
+                title={structureLocked ? 'Encerre a sessão para alterar a condição' : undefined}
+              >
+                Ativa
+              </button>
               <button
                 class:on={sham !== 'off'}
                 onclick={() => (sham = mode === 'binaural' ? 'silent' : 'detuned')}
+                disabled={structureLocked}
+                title={structureLocked ? 'Encerre a sessão para alterar a condição' : undefined}
               >
                 Sham
               </button>
@@ -762,6 +861,7 @@
     currentCode={currentSession?.id ?? null}
     {lastEnded}
     {revealed}
+    locked={structureLocked}
     onLoad={loadRecord}
     onEditResult={editResult}
     onSaveRatings={saveRatings}
@@ -772,7 +872,7 @@
 
   <Diagnostics />
   {:else}
-    <Profile {records} onRecordsChange={setRecords} />
+    <Profile {records} onRecordsChange={setRecords} locked={structureLocked} />
   {/if}
 
   <footer>

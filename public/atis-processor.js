@@ -17,7 +17,8 @@
  *
  *   M(t) = CFC_theta(t) * BEAT_mono(t)          (tonal bed only)
  *   D(x, tau) = fractional (linear) delay of tau samples
- *   gL/gR = mild equal-loudness ILD (+-4.5 dB max, never mutes an ear)
+ *   gL/gR = mild equal-loudness ILD (4.5 dB interaural difference,
+ *           i.e. +/-2.25 dB per ear; never mutes an ear)
  *
  * Key design decisions vs. the v1 draft:
  *  - Monaural envelope is generated from its own phase accumulator, so it
@@ -35,6 +36,15 @@
 const TWO_PI = Math.PI * 2;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+const MODES = new Set(['binaural', 'monaural', 'hybrid']);
+const NOISE_TYPES = new Set(['pink', 'brown', 'white']);
+const SHAMS = new Set(['off', 'silent', 'detuned']);
+
+/** Accept only known enum values; anything else keeps the current setting. */
+function pick(value, allowed, fallback) {
+  return typeof value === 'string' && allowed.has(value) ? value : fallback;
+}
 
 /**
  * Smooth soft clip: identity below the knee, tanh-limited above it.
@@ -107,11 +117,11 @@ class ATISProcessor extends AudioWorkletProcessor {
 
     // Structural config (processorOptions at construction, messages later).
     const cfg = (options && options.processorOptions) || {};
-    this.mode = cfg.mode || 'binaural'; // 'binaural' | 'monaural' | 'hybrid'
-    this.noiseType = cfg.noiseType || 'pink'; // 'pink' | 'brown' | 'white'
+    this.mode = pick(cfg.mode, MODES, 'binaural'); // 'binaural' | 'monaural' | 'hybrid'
+    this.noiseType = pick(cfg.noiseType, NOISE_TYPES, 'pink'); // 'pink' | 'brown' | 'white'
     // 'off' = estimulação ativa; 'silent' = remove o offset de Δf;
     // 'detuned' = mantém a modulação, mas a 0,2 Hz (fora das bandas-alvo).
-    this.sham = cfg.sham || 'off';
+    this.sham = pick(cfg.sham, SHAMS, 'off');
     this.monoDepth = this.mode === 'monaural' ? 1 : this.mode === 'hybrid' ? 0.8 : 0;
 
     // Per-ear noise generators (decorrelated).
@@ -169,12 +179,12 @@ class ATISProcessor extends AudioWorkletProcessor {
   onMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'config') {
-      if (typeof msg.mode === 'string') {
+      if (MODES.has(msg.mode)) {
         this.mode = msg.mode;
         this.monoDepth = msg.mode === 'monaural' ? 1 : msg.mode === 'hybrid' ? 0.8 : 0;
       }
-      if (typeof msg.noiseType === 'string') this.noiseType = msg.noiseType;
-      if (typeof msg.sham === 'string') this.sham = msg.sham;
+      if (NOISE_TYPES.has(msg.noiseType)) this.noiseType = msg.noiseType;
+      if (SHAMS.has(msg.sham)) this.sham = msg.sham;
     }
     if (msg.type === 'reset') {
       this.bufL.fill(0);

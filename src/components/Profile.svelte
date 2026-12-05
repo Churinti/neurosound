@@ -15,14 +15,16 @@
     telemetryEndpoint,
     type Profile as ProfileData
   } from '../lib/profile';
-  import { clearRecords, type SessionRecord } from '../lib/session';
+  import { clearRecords, storageStatus, type SessionRecord } from '../lib/session';
 
   interface Props {
     records: SessionRecord[];
     onRecordsChange: (records: SessionRecord[]) => void;
+    /** True while a session is running: destructive actions are frozen. */
+    locked: boolean;
   }
 
-  let { records, onRecordsChange }: Props = $props();
+  let { records, onRecordsChange, locked }: Props = $props();
 
   let profile = $state<ProfileData>(loadProfile());
   let optIn = $state(loadTelemetryOptIn());
@@ -85,6 +87,7 @@
   }
 
   function wipeStats(): void {
+    if (locked) return;
     if (!confirm('Apagar as estatísticas de uso e o registro do último envio?')) return;
     clearTelemetry();
     refreshStats();
@@ -92,6 +95,7 @@
   }
 
   function wipeAll(): void {
+    if (locked) return;
     if (
       !confirm(
         'Apagar perfil, histórico de sessões e estatísticas deste navegador? Esta ação não pode ser desfeita.'
@@ -304,7 +308,14 @@
           {previewOpen ? 'Ocultar prévia' : 'Ver prévia'}
         </button>
         <button class="btn" onclick={exportPreview}>Exportar prévia JSON</button>
-        <button class="btn" onclick={wipeStats}>Apagar estatísticas</button>
+        <button
+          class="btn"
+          onclick={wipeStats}
+          disabled={locked}
+          title={locked ? 'Encerre a sessão para apagar estatísticas' : undefined}
+        >
+          Apagar estatísticas
+        </button>
       </div>
 
       {#if previewOpen}
@@ -332,9 +343,24 @@
         Não há conta, servidor ou banco de dados neste projeto. Tudo vive no
         <code>localStorage</code>. Exporte antes de limpar o navegador ou trocar de máquina.
       </p>
+      {#if !$storageStatus.available}
+        <div class="note warn" role="status" style="margin-bottom:12px">
+          <span>
+            <strong>Este navegador não está permitindo salvar.</strong> Exporte os dados antes de
+            fechar a aba; o histórico em memória será perdido.
+          </span>
+        </div>
+      {/if}
       <div class="session-actions" style="flex-wrap:wrap">
         <button class="btn" onclick={exportEverything}>Exportar tudo (JSON)</button>
-        <button class="btn danger" onclick={wipeAll}>Apagar tudo</button>
+        <button
+          class="btn danger"
+          onclick={wipeAll}
+          disabled={locked}
+          title={locked ? 'Encerre a sessão para apagar os dados' : undefined}
+        >
+          Apagar tudo
+        </button>
       </div>
       <p class="hint" style="margin:10px 0 0">
         “Apagar tudo” remove perfil, histórico de sessões e estatísticas. O PIN e o código do

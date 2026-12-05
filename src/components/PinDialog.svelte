@@ -23,6 +23,9 @@
   let confirmPin = $state('');
   let error = $state<string | null>(null);
   let busy = $state(false);
+  let dialogEl = $state<HTMLDivElement | undefined>(undefined);
+  let firstInput = $state<HTMLInputElement | undefined>(undefined);
+  let previousFocus: HTMLElement | null = null;
 
   // Reset every time the dialog is opened.
   $effect(() => {
@@ -33,6 +36,42 @@
       busy = false;
     }
   });
+
+  // Move focus into the dialog and restore it to the opener on close.
+  $effect(() => {
+    if (!open) return;
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const timer = window.setTimeout(() => firstInput?.focus(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      previousFocus?.focus?.();
+    };
+  });
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (!busy) onCancel();
+      return;
+    }
+    if (event.key !== 'Tab' || !dialogEl) return;
+    const focusable = Array.from(
+      dialogEl.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialogEl)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -62,12 +101,19 @@
 </script>
 
 {#if open}
-  <div class="modal-backdrop" role="presentation" onclick={backdrop}>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pin-dialog-title">
+  <div class="modal-backdrop" role="presentation" onclick={backdrop} onkeydown={onKeydown}>
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pin-dialog-title"
+      aria-describedby={description ? 'pin-dialog-desc' : undefined}
+      bind:this={dialogEl}
+    >
       <form class="modal-form" onsubmit={submit}>
         <h2 id="pin-dialog-title">{title}</h2>
       {#if description}
-        <p class="hint modal-desc">{description}</p>
+        <p id="pin-dialog-desc" class="hint modal-desc">{description}</p>
       {/if}
 
       <div class="field">
@@ -79,7 +125,9 @@
           inputmode="numeric"
           autocomplete="off"
           placeholder="PIN"
+          bind:this={firstInput}
           bind:value={pin}
+          aria-describedby={error ? 'pin-dialog-error' : undefined}
         />
       </div>
 
@@ -99,7 +147,7 @@
       {/if}
 
       {#if error}
-        <p class="hint modal-error">{error}</p>
+        <p id="pin-dialog-error" class="hint modal-error" role="alert">{error}</p>
       {/if}
 
       <div class="modal-actions">

@@ -45,7 +45,10 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="inverte o sinal (para tempo de reação: menor é melhor)",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.boot < 1:
+        parser.error("--boot deve ser um inteiro >= 1")
+    return args
 
 
 def to_float(value: object) -> float | None:
@@ -55,9 +58,11 @@ def to_float(value: object) -> float | None:
     if not text:
         return None
     try:
-        return float(text)
+        number = float(text)
     except ValueError:
         return None
+    # CSV exports can contain nan/inf; treat them as missing, not as data.
+    return number if math.isfinite(number) else None
 
 
 def load_rows(path: str) -> list[dict[str, str]]:
@@ -67,7 +72,7 @@ def load_rows(path: str) -> list[dict[str, str]]:
 
 def bootstrap_ci(values: list[float], boot: int, rng: random.Random) -> tuple[float, float]:
     n = len(values)
-    if n < 2:
+    if n < 2 or boot < 1:
         return (float("nan"), float("nan"))
     means = [st.fmean(values[rng.randrange(n)] for _ in range(n)) for _ in range(boot)]
     means.sort()
@@ -184,13 +189,19 @@ def main() -> int:
         print(f"{participant:<14} {active:>10.3f} {sham:>10.3f} {delta:>+10.3f}")
 
     print()
-    print(f"delta medio:  {num(mean_diff)}   IC95% [{num(ci[0])}, {num(ci[1])}]")
-    print(f"d_z:          {num(dz)}   IC95% [{num(dz_ci[0])}, {num(dz_ci[1])}]")
-    print(f"p (aprox.):   {num(p_value, signed=False)}   (bilateral, aproximacao normal)")
-    print(f"Veredito:     {verdict(dz, dz_ci)}")
+    pilot = n < 20
+    suffix = " (exploratorio)" if pilot else ""
+    print(f"delta medio:  {num(mean_diff)}   IC95%{suffix} [{num(ci[0])}, {num(ci[1])}]")
+    print(f"d_z:          {num(dz)}   IC95%{suffix} [{num(dz_ci[0])}, {num(dz_ci[1])}]")
+    if pilot:
+        print("Piloto (n < 20): descritivo, sem inferência.")
+        print("Veredito:     não aplicável (n < 20)")
+    else:
+        print(f"p (aprox.):   {num(p_value, signed=False)}   (bilateral, aproximacao normal)")
+        print(f"Veredito:     {verdict(dz, dz_ci)}")
     print()
 
-    if n < 20:
+    if pilot:
         print(f"AVISO: n = {n}. Abaixo de ~20 o IC e largo demais para decidir qualquer coisa.")
         print("       Trate como piloto, nao como evidencia.")
     if n < 88:

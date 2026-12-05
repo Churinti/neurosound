@@ -16,9 +16,15 @@ export function workletSha256(): Promise<string> {
 }
 
 async function computeWorkletSha256(): Promise<string> {
+  // Never let a slow/offline hash fetch block the session start.
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 5000);
   try {
     if (!globalThis.crypto?.subtle) return '';
-    const response = await fetch(PROCESSOR_URL, { cache: 'no-store' });
+    const response = await fetch(PROCESSOR_URL, {
+      cache: 'no-store',
+      signal: controller.signal
+    });
     if (!response.ok) return '';
     const bytes = await response.arrayBuffer();
     const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
@@ -26,6 +32,8 @@ async function computeWorkletSha256(): Promise<string> {
   } catch {
     // The session still works; the record simply has no hash to show.
     return '';
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 

@@ -111,14 +111,18 @@ export function spectrum(
 ): Spectrum {
   const windowed = options.window !== false;
   const n = signal.length;
-  const nfft = options.nfft ?? nextPow2(n);
+  // Always hand the FFT a power of two, at least 2, even for a 1-sample or
+  // empty input. This keeps `spectrum()` total instead of throwing/NaN.
+  const requested = options.nfft ?? nextPow2(Math.max(1, n));
+  const nfft = requested >= 2 ? nextPow2(requested) : 2;
   const re = new Float64Array(nfft);
   const im = new Float64Array(nfft);
 
-  // Hann window; coherent gain 0.5.
+  // Hann window; coherent gain 0.5. A single sample has no window taper.
   const wScale = windowed ? 2 : 1;
+  const denom = Math.max(1, n - 1);
   for (let i = 0; i < n && i < nfft; i++) {
-    const w = windowed ? 0.5 * (1 - Math.cos((2 * Math.PI * i) / (n - 1))) : 1;
+    const w = windowed && n > 1 ? 0.5 * (1 - Math.cos((2 * Math.PI * i) / denom)) : 1;
     re[i] = signal[i] * w * wScale;
   }
 
@@ -156,9 +160,13 @@ export function envelope(signal: ArrayLike<number>, sampleRate: number, cutoffHz
 
 /** Decimate by an integer factor (call after low-pass filtering). */
 export function decimate(x: ArrayLike<number>, factor: number): Float64Array {
-  const n = Math.floor(x.length / factor);
+  if (!Number.isFinite(factor) || factor < 1) {
+    throw new RangeError('decimate: o fator precisa ser um número >= 1.');
+  }
+  const step = Math.floor(factor);
+  const n = Math.floor(x.length / step);
   const out = new Float64Array(n);
-  for (let i = 0; i < n; i++) out[i] = x[i * factor];
+  for (let i = 0; i < n; i++) out[i] = x[i * step];
   return out;
 }
 
@@ -186,6 +194,7 @@ export function peakFrequency(spec: Spectrum, fmin: number, fmax: number): { fre
 
 /** Zero-crossing based frequency estimate for a near-sinusoidal signal. */
 export function zeroCrossFrequency(x: ArrayLike<number>, sampleRate: number): number {
+  if (x.length < 2) return 0;
   let crossings = 0;
   for (let i = 1; i < x.length; i++) {
     if ((x[i] >= 0) !== (x[i - 1] >= 0)) crossings++;
@@ -205,6 +214,9 @@ export function crossCorrelationLag(
   let bestLag = 0;
   let bestVal = -Infinity;
   const n = Math.min(a.length, b.length);
+
+  // With no valid overlap there is no correlation to report.
+  if (n <= 2 * maxLag + 1) return { lag: 0, value: 0 };
 
   for (let lag = -maxLag; lag <= maxLag; lag++) {
     let num = 0;

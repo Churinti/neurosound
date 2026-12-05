@@ -163,6 +163,8 @@
   $effect(() => {
     const c = canvas;
     if (!c) return;
+    // Track the prop so the loop switches between live and idle modes.
+    const isPlaying = playing;
 
     const g = c.getContext('2d');
     if (!g) return;
@@ -184,8 +186,14 @@
     ro.observe(c);
 
     let raf = 0;
-    const loop = () => {
-      draw(g, w, h);
+    let last = -Infinity;
+    const loop = (now: number) => {
+      // Idle mode still updates the visual when sliders move, but at 10 fps
+      // instead of 60 fps, so a paused app stops burning CPU/GPU.
+      if (isPlaying || now - last >= 100) {
+        last = now;
+        draw(g, w, h);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

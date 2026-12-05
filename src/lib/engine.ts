@@ -1,4 +1,10 @@
-import { DEFAULT_PARAMS, type AtisParams, type Mode, type NoiseType } from './protocols';
+import {
+  DEFAULT_PARAMS,
+  PARAM_RANGES,
+  type AtisParams,
+  type Mode,
+  type NoiseType
+} from './protocols';
 
 export const PROCESSOR_URL = `${import.meta.env.BASE_URL}atis-processor.js`;
 
@@ -35,6 +41,12 @@ export class AtisEngine {
   analyser: AnalyserNode | null = null;
 
   private fadeTime = 2.0;
+  /** Pending `suspend()` scheduled by `stop()`, cancelled by a new `start()`. */
+  private suspendTimer: number | null = null;
+  /** Invalidates a pending suspend from an older stop/start cycle. */
+  private generation = 0;
+  /** Reused time-domain buffer for the meters (no per-frame allocation). */
+  private meterBuf: Float32Array<ArrayBuffer> | null = null;
 
   mode: Mode = 'binaural';
   noiseType: NoiseType = 'pink';
@@ -43,6 +55,13 @@ export class AtisEngine {
 
   get isReady(): boolean {
     return this.ctx !== null && this.node !== null;
+  }
+
+  private clearSuspendTimer(): void {
+    if (this.suspendTimer !== null) {
+      window.clearTimeout(this.suspendTimer);
+      this.suspendTimer = null;
+    }
   }
 
   get playing(): boolean {
@@ -62,28 +81,38 @@ export class AtisEngine {
     }
 
     const ctx: AudioContext = new Ctor({ latencyHint: 'interactive' });
-    await ctx.audioWorklet.addModule(PROCESSOR_URL);
+    try {
+      await ctx.audioWorklet.addModule(PROCESSOR_URL);
 
-    const node = new AudioWorkletNode(ctx, 'atis-processor', {
-      numberOfInputs: 0,
-      numberOfOutputs: 1,
-      outputChannelCount: [2],
-      processorOptions: { mode: this.mode, noiseType: this.noiseType, sham: this.sham }
-    });
+      const node = new AudioWorkletNode(ctx, 'atis-processor', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        processorOptions: { mode: this.mode, noiseType: this.noiseType, sham: this.sham }
+      });
 
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 4096;
-    analyser.smoothingTimeConstant = 0.75;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0.75;
 
-    node.connect(analyser);
-    analyser.connect(ctx.destination);
+      node.connect(analyser);
+      analyser.connect(ctx.destination);
 
-    this.ctx = ctx;
-    this.node = node;
-    this.analyser = analyser;
+      this.ctx = ctx;
+      this.node = node;
+      this.analyser = analyser;
 
-    node.port.postMessage({ type: 'config', mode: this.mode, noiseType: this.noiseType });
-    this.applyParams(this.params, 0);
+      node.port.postMessage({ type: 'config', mode: this.mode, noiseType: this.noiseType });
+      this.applyParams(this.params, 0);
+    } catch (error) {
+      // Do not leak a half-initialised AudioContext if the worklet fails.
+      try {
+        await ctx.close();
+      } catch {
+        /* already closed */
+      }
+      throw error;
+    }
   }
 
   setMode(mode: Mode): void {
@@ -107,9 +136,22 @@ export class AtisEngine {
     this.node?.port.postMessage({ type: 'config', sham });
   }
 
-  /** Schedule a smooth parameter transition. `rampMs` is the time constant. */
+  /**
+   * Schedule a smooth parameter transition. `rampMs` is the time constant.
+   * Values are clamped to the same ranges advertised by the sliders, so an
+   * invalid import cannot drive the DSP outside its designed envelope.
+   */
   applyParams(params: Partial<AtisParams>, rampMs = 120): void {
-    this.params = { ...this.params, ...params };
+    for (const key of PARAM_KEYS) {
+      const incoming = params[key];
+      if (incoming === undefined) continue;
+      const range = PARAM_RANGES[key];
+      const value = Number.isFinite(incoming)
+        ? Math.min(range.max, Math.max(range.min, incoming))
+        : this.params[key];
+      this.params[key] = value;
+    }
+
     if (!this.node || !this.ctx) return;
     const now = this.ctx.currentTime;
     const tau = Math.max(0.005, rampMs / 1000);
@@ -124,6 +166,9 @@ export class AtisEngine {
   }
 
   async start(): Promise<void> {
+    // A new start always cancels a pending suspend from the previous stop.
+    this.clearSuspendTimer();
+    this.generation++;
     await this.init();
     const ctx = this.ctx!;
     if (ctx.state === 'suspended') await ctx.resume();
@@ -137,6 +182,9 @@ export class AtisEngine {
 
   async stop(): Promise<void> {
     if (!this.ctx || !this.node) return;
+    this.clearSuspendTimer();
+    this.generation++;
+    const gen = this.generation;
     const ctx = this.ctx;
     const fade = this.node.parameters.get('fadeGain')!;
     const now = ctx.currentTime;
@@ -144,16 +192,26 @@ export class AtisEngine {
     fade.setValueAtTime(fade.value, now);
     fade.linearRampToValueAtTime(0, now + 1.2);
 
-    // Suspend after the fade so the tail is not cut.
-    window.setTimeout(() => {
-      if (ctx.state === 'running') void ctx.suspend();
+    // Suspend after the fade so the tail is not cut. If a new session starts
+    // before this fires, the generation check keeps the context running.
+    this.suspendTimer = window.setTimeout(() => {
+      this.suspendTimer = null;
+      if (gen !== this.generation || this.ctx !== ctx) return;
+      if (ctx.state === 'running') {
+        void ctx.suspend().catch(() => {
+          /* the context may already be closed */
+        });
+      }
     }, 1300);
   }
 
   /** Live meters, read from the analyser time-domain buffer. */
   readMeters(): { peak: number; rms: number } {
     if (!this.analyser) return { peak: 0, rms: 0 };
-    const buf = new Float32Array(this.analyser.fftSize);
+    if (!this.meterBuf || this.meterBuf.length !== this.analyser.fftSize) {
+      this.meterBuf = new Float32Array(this.analyser.fftSize);
+    }
+    const buf = this.meterBuf;
     this.analyser.getFloatTimeDomainData(buf);
     let peak = 0;
     let sum = 0;
@@ -165,18 +223,13 @@ export class AtisEngine {
     return { peak, rms: Math.sqrt(sum / buf.length) };
   }
 
-  readSpectrum(): Float32Array {
-    if (!this.analyser) return new Float32Array(0);
-    const bins = new Float32Array(this.analyser.frequencyBinCount);
-    this.analyser.getFloatFrequencyData(bins);
-    return bins;
-  }
-
   get sampleRate(): number {
     return this.ctx?.sampleRate ?? 48000;
   }
 
   async dispose(): Promise<void> {
+    this.clearSuspendTimer();
+    this.generation++;
     try {
       await this.ctx?.close();
     } catch {
@@ -185,5 +238,6 @@ export class AtisEngine {
     this.ctx = null;
     this.node = null;
     this.analyser = null;
+    this.meterBuf = null;
   }
 }

@@ -1,5 +1,12 @@
-import type { AtisParams, Mode, NoiseType } from './protocols';
+import {
+  DEFAULT_PARAMS,
+  PARAM_RANGES,
+  type AtisParams,
+  type Mode,
+  type NoiseType
+} from './protocols';
 import type { ShamKind } from './engine';
+import { writable } from 'svelte/store';
 
 export type Condition = 'active' | 'sham';
 
@@ -77,6 +84,34 @@ const TAIL_COLUMNS = ['accuracyPct', 'reactionMs', 'notes', 'dspVersion'];
 
 /* -------------------------------------------------------------- storage */
 
+/** In-memory mirror used when localStorage is unavailable or full. */
+let memoryRecords: SessionRecord[] = [];
+let storageBroken = false;
+let lastStorageError: string | null = null;
+
+export interface StorageStatus {
+  available: boolean;
+  error: string | null;
+}
+
+/**
+ * Reactive mirror of the storage state. Components subscribe to this store so
+ * the warning appears as soon as a write fails, even mid-session.
+ */
+export const storageStatus = writable<StorageStatus>({ available: true, error: null });
+
+function setStorageState(available: boolean, error?: unknown): void {
+  storageBroken = !available;
+  lastStorageError = available
+    ? null
+    : error instanceof Error
+      ? error.message
+      : error
+        ? String(error)
+        : lastStorageError;
+  storageStatus.set({ available, error: lastStorageError });
+}
+
 function isRecord(v: unknown): v is SessionRecord {
   if (!v || typeof v !== 'object') return false;
   const r = v as Record<string, unknown>;
@@ -87,63 +122,157 @@ function isRecord(v: unknown): v is SessionRecord {
   );
 }
 
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function clampParam(key: keyof AtisParams, value: unknown): number {
+  const range = PARAM_RANGES[key];
+  const fallback = DEFAULT_PARAMS[key];
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.min(range.max, Math.max(range.min, n));
+}
+
+function normalizeParams(value: unknown): AtisParams {
+  const source = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const params = { ...DEFAULT_PARAMS };
+  for (const key of Object.keys(DEFAULT_PARAMS) as (keyof AtisParams)[]) {
+    params[key] = clampParam(key, source[key]);
+  }
+  return params;
+}
+
+function normalizeRatings(value: unknown): Ratings | null {
+  if (!value || typeof value !== 'object') return null;
+  const r = value as Record<string, unknown>;
+  const focus = finiteOr(r.focus, NaN);
+  const calm = finiteOr(r.calm, NaN);
+  const alert = finiteOr(r.alert, NaN);
+  if (!Number.isFinite(focus) || !Number.isFinite(calm) || !Number.isFinite(alert)) return null;
+  const clamp = (n: number) => Math.min(10, Math.max(0, n));
+  return { focus: clamp(focus), calm: clamp(calm), alert: clamp(alert) };
+}
+
 /** Keep old JSON/localStorage records importable after new columns are added. */
-function normalizeRecord(r: SessionRecord): SessionRecord {
+function normalizeRecord(input: SessionRecord): SessionRecord {
+  const r = input as unknown as Record<string, unknown>;
+  const mode: Mode =
+    r.mode === 'monaural' || r.mode === 'hybrid' ? r.mode : 'binaural';
+  const noiseType: NoiseType =
+    r.noiseType === 'brown' || r.noiseType === 'white' ? r.noiseType : 'pink';
+  const sham: ShamKind =
+    r.sham === 'silent' || r.sham === 'detuned' ? r.sham : 'off';
+
+  const accuracy = finiteOr(r.accuracyPct, NaN);
+  const reaction = finiteOr(r.reactionMs, NaN);
+  const planned = finiteOr(r.plannedMinutes, 20);
+  const elapsed = finiteOr(r.elapsedSec, 0);
+
   return {
-    ...r,
+    id: String(r.id),
+    startedAt: typeof r.startedAt === 'string' ? r.startedAt : '',
+    endedAt: typeof r.endedAt === 'string' ? r.endedAt : '',
+    condition: r.condition === 'sham' ? 'sham' : 'active',
+    sham,
+    blind: r.blind === true,
+    participant: typeof r.participant === 'string' ? r.participant : '',
+    protocolId:
+      typeof r.protocolId === 'string' && r.protocolId ? r.protocolId : 'focus',
+    protocolName:
+      typeof r.protocolName === 'string' && r.protocolName ? r.protocolName : 'Foco',
+    mode,
+    noiseType,
+    params: normalizeParams(r.params),
+    plannedMinutes: planned > 0 ? Math.min(180, planned) : 20,
+    elapsedSec: elapsed >= 0 ? elapsed : 0,
+    ratings: normalizeRatings(r.ratings),
+    accuracyPct: Number.isFinite(accuracy)
+      ? Math.min(100, Math.max(0, accuracy))
+      : null,
+    reactionMs: Number.isFinite(reaction) && reaction >= 0 ? reaction : null,
+    notes: typeof r.notes === 'string' ? r.notes : '',
+    appVersion: typeof r.appVersion === 'string' ? r.appVersion : '',
     dspVersion: typeof r.dspVersion === 'string' ? r.dspVersion : ''
   };
 }
 
+function sortRecords(records: SessionRecord[]): SessionRecord[] {
+  return records.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+function parseStored(raw: string | null): SessionRecord[] {
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return sortRecords(parsed.filter(isRecord).map(normalizeRecord));
+}
+
+/**
+ * Read the persisted history. If storage is unavailable, the in-memory list
+ * is returned so the current session is never silently lost.
+ */
 export function loadRecords(): SessionRecord[] {
+  if (storageBroken) return [...memoryRecords];
   try {
-    const raw = localStorage.getItem(RECORDS_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(isRecord)
-      .map(normalizeRecord)
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  } catch {
-    return [];
+    const records = parseStored(localStorage.getItem(RECORDS_KEY));
+    memoryRecords = records;
+    return [...records];
+  } catch (error) {
+    setStorageState(false, error);
+    return [...memoryRecords];
   }
 }
 
-function persist(records: SessionRecord[]): void {
+/** `true` when the last write reached localStorage. */
+export function storageAvailable(): boolean {
+  return !storageBroken;
+}
+
+export function storageErrorMessage(): string | null {
+  return lastStorageError;
+}
+
+function persist(records: SessionRecord[]): boolean {
+  const trimmed = records.slice(0, MAX_RECORDS);
+  memoryRecords = trimmed;
   try {
-    localStorage.setItem(RECORDS_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)));
-  } catch {
-    /* storage full or unavailable: the in-memory list still works this session */
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(trimmed));
+    setStorageState(true);
+    return true;
+  } catch (error) {
+    setStorageState(false, error);
+    return false;
   }
 }
 
 export function appendRecord(rec: SessionRecord): SessionRecord[] {
-  const all = loadRecords();
-  all.unshift(rec);
+  const all = sortRecords([rec, ...loadRecords()]).slice(0, MAX_RECORDS);
   persist(all);
-  return loadRecords();
+  return all;
 }
 
 export function updateRecord(id: string, patch: Partial<SessionRecord>): SessionRecord[] {
   const all = loadRecords().map((r) => (r.id === id ? { ...r, ...patch } : r));
   persist(all);
-  return loadRecords();
+  return all;
 }
 
 export function clearRecords(): void {
+  memoryRecords = [];
   try {
     localStorage.removeItem(RECORDS_KEY);
-  } catch {
-    /* ignore */
+    setStorageState(true);
+  } catch (error) {
+    setStorageState(false, error);
   }
 }
 
 export function mergeRecords(incoming: SessionRecord[]): SessionRecord[] {
   const map = new Map(loadRecords().map((r) => [r.id, r]));
   for (const r of incoming) map.set(r.id, r);
-  persist([...map.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
-  return loadRecords();
+  const all = sortRecords([...map.values()]).slice(0, MAX_RECORDS);
+  persist(all);
+  return all;
 }
 
 export function loadBlind(): boolean {
@@ -213,15 +342,38 @@ function shuffledBlock(): Condition[] {
   return block;
 }
 
+let memoryAlloc: Condition[] = [];
+let allocBroken = false;
+
 function readAlloc(): Condition[] {
+  if (allocBroken) return [...memoryAlloc];
   try {
     const raw = localStorage.getItem(ALLOC_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      memoryAlloc = [];
+      return [];
+    }
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((c): c is Condition => c === 'active' || c === 'sham');
+    if (!Array.isArray(parsed)) {
+      memoryAlloc = [];
+      return [];
+    }
+    memoryAlloc = parsed.filter((c): c is Condition => c === 'active' || c === 'sham');
+    return [...memoryAlloc];
   } catch {
-    return [];
+    allocBroken = true;
+    return [...memoryAlloc];
+  }
+}
+
+function writeAlloc(queue: Condition[]): void {
+  memoryAlloc = [...queue];
+  try {
+    localStorage.setItem(ALLOC_KEY, JSON.stringify(memoryAlloc));
+    allocBroken = false;
+  } catch {
+    // The queue still balances for this tab via the in-memory copy.
+    allocBroken = true;
   }
 }
 
@@ -230,12 +382,18 @@ export function nextCondition(): Condition {
   let queue = readAlloc();
   if (queue.length === 0) queue = shuffledBlock();
   const condition = queue.shift()!;
-  try {
-    localStorage.setItem(ALLOC_KEY, JSON.stringify(queue));
-  } catch {
-    /* ignore */
-  }
+  writeAlloc(queue);
   return condition;
+}
+
+/**
+ * Put a condition back at the front of the queue when a session fails to
+ * start, so a failed attempt cannot silently unbalance the allocation.
+ */
+export function returnCondition(condition: Condition): void {
+  const queue = readAlloc();
+  queue.unshift(condition);
+  writeAlloc(queue);
 }
 
 export function allocationRemaining(): number {
@@ -243,10 +401,12 @@ export function allocationRemaining(): number {
 }
 
 export function resetAllocation(): void {
+  memoryAlloc = [];
   try {
     localStorage.removeItem(ALLOC_KEY);
+    allocBroken = false;
   } catch {
-    /* ignore */
+    allocBroken = true;
   }
 }
 
@@ -280,7 +440,12 @@ export function hasPin(): boolean {
 }
 
 export async function setPin(pin: string): Promise<void> {
-  localStorage.setItem(PIN_KEY, await hashPin(pin));
+  const hashed = await hashPin(pin);
+  try {
+    localStorage.setItem(PIN_KEY, hashed);
+  } catch {
+    throw new Error('Não foi possível salvar o PIN neste navegador.');
+  }
 }
 
 export async function verifyPin(pin: string): Promise<boolean> {
@@ -305,7 +470,11 @@ export function clearPin(): void {
 
 function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const s = String(value);
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  let s = String(value);
+  // Neutralise spreadsheet formula injection without touching numeric fields
+  // (negative DSP parameters stay numbers and keep their sign).
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -343,7 +512,16 @@ export function toJson(records: SessionRecord[]): string {
 }
 
 export function parseImport(text: string): SessionRecord[] {
-  const data: unknown = JSON.parse(text);
+  // A 5 MB cap keeps a malformed/huge file from freezing the UI.
+  if (text.length > 5 * 1024 * 1024) {
+    throw new Error('Arquivo grande demais (limite de 5 MB).');
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('JSON inválido: não foi possível ler o arquivo.');
+  }
   const list = Array.isArray(data)
     ? data
     : data && typeof data === 'object' && Array.isArray((data as { records?: unknown }).records)
@@ -370,7 +548,7 @@ export function downloadText(filename: string, text: string, mime = 'text/plain'
 
 /* ------------------------------------------------------------- dev tools */
 
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as any).__nsSession = {
     toCsv,
     toJson,
