@@ -64,7 +64,7 @@ Cada início de sessão cria um registro — inclusive sessões interrompidas:
 | `blind` | se a condição foi sorteada |
 | `protocolId` / `protocolName` | qual preset |
 | `mode` / `noiseType` | binatural, monaural, híbrido; cor do ruído |
-| `params` | os 9 parâmetros exatos do DSP |
+| `params` | os 9 parâmetros do DSP (estado final no modo manual; snapshot inicial no cego) |
 | `startedAt` / `endedAt` / `elapsedSec` | quando e por quanto tempo |
 | `ratings` | foco, calma, alerta (0–10) |
 | `accuracyPct` / `reactionMs` | resultado da tarefa externa |
@@ -150,7 +150,7 @@ Se qualquer item falhar, é **piloto**, não descoberta.
 | trocar o desfecho depois de ver os dados | p-hacking |
 | comparar ativa com "nada", sem sham | não separa estímulo de expectativa |
 | deixar o participante ver a condição | quebra o cegamento |
-| mudar parâmetros no meio da sessão | o registro deixa de descrever o que tocou |
+| mudar parâmetros no meio da sessão | o registro vira um retrato final, não uma série temporal |
 | chamar p = 0,07 de "tendência" | não é efeito |
 
 ---

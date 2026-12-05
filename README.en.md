@@ -147,6 +147,7 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
 | Svelte plugin | `@sveltejs/vite-plugin-svelte` | `^7.3.2` | Svelte compilation inside Vite |
 | Language | **TypeScript** | `^6.0.3` | Strict typing (`strict: true`) |
 | Type checking | `svelte-check` | `^4.7.9` | Type diagnostics in `.svelte`/`.ts` |
+| Testing | **Vitest** | `^5.1.2` | Unit tests for domain code (DSP, sessions, profile) |
 | Audio | **Web Audio API / AudioWorklet** | browser-native | Real-time synthesis |
 | Visualization | Canvas 2D + `AnalyserNode` | browser-native | Acoustic field, scope, meters |
 | Persistence | `localStorage` | browser-native | Sessions, profile, PIN, stats |
@@ -154,7 +155,7 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
 | Database | — | — | **None** |
 | Backend | — | — | **None** |
 | Docker | — | — | **None** |
-| CI/CD | **GitHub Actions** | versioned workflow | `npm ci`, `check`, `build`, and `py_compile` |
+| CI/CD | **GitHub Actions** | versioned workflow | `npm ci`, `check`, `test`, `build`, and `py_compile` |
 | External services | — | — | None required; telemetry is optional |
 
 ### Declared dependencies
@@ -163,10 +164,12 @@ Binaural-beat synthesizers are often black boxes: you cannot tell which frequenc
 {
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@types/node": "^26.6.11",
     "svelte": "^5.60.0",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }
 ```
@@ -472,9 +475,9 @@ npm run preview
 ### Deployment
 
 Public deployment is automatic: every push to `main` triggers
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs `npm run check`,
-builds at the root (empty `BASE_PATH`), and publishes to **GitHub Pages** with the custom domain
-declared in `public/CNAME`:
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs `npm run check` and
+`npm test`, builds at the root (empty `BASE_PATH`), and publishes to **GitHub Pages** with the
+custom domain declared in `public/CNAME`:
 
 **https://neurosound.singularislabs.com.br/**
 
@@ -504,7 +507,23 @@ npm run check
 
 Runs `svelte-check --tsconfig ./tsconfig.json`. Current state: **0 errors, 0 warnings**.
 
-### 8.2 Build
+### 8.2 Unit tests
+
+```bash
+npm test
+```
+
+Runs `vitest run` over the domain modules. Current state: **24 tests, 3 files, all green**.
+
+| File | Covers |
+|---|---|
+| `src/lib/analysis.test.ts` | FFT, spectrum, envelope, decimation, correlation, and edge cases (n=0/1, `decimate(x, 0)`, empty overlap) |
+| `src/lib/session.test.ts` | Import normalization and limits, balanced blind allocation, PIN, CSV/JSON |
+| `src/lib/profile.test.ts` | Aggregate telemetry, opt-in, timeout, and payload with no personal data |
+
+Use `npm run test:watch` for interactive mode during development.
+
+### 8.3 Build
 
 ```bash
 npm run build
@@ -512,7 +531,7 @@ npm run build
 
 Validates the production compilation. Current state: build succeeds.
 
-### 8.3 In-app audio diagnostics
+### 8.4 In-app audio diagnostics
 
 Open the app, scroll to **Signal diagnostics**, and click **Run**. The 16 tests render the real worklet in `OfflineAudioContext` at **48 kHz and 44.1 kHz** and measure the result:
 
@@ -535,7 +554,7 @@ Open the app, scroll to **Signal diagnostics**, and click **Run**. The 16 tests 
 | 15 | `beat-mono-44k` | Monaural beat at 44.1 kHz | Δf ± 0.4 Hz |
 | 16 | `itd-44k` | Fractional ITD at 44.1 kHz | expected lag ± 2 samples, corr > 0.9 |
 
-### 8.4 Manual analysis test
+### 8.5 Manual analysis test
 
 The script was validated with synthetic CSV and with CSV exported by the app. Example:
 
@@ -543,12 +562,12 @@ The script was validated with synthetic CSV and with CSV exported by the app. Ex
 python scripts/analyze_sessions.py sessions.csv --metric accuracyPct --boot 2000
 ```
 
-### 8.5 What does not exist
+### 8.6 What does not exist
 
-- No Jest, Vitest, Playwright, or Cypress.
+- No Playwright, Cypress, or automated E2E test.
 - No coverage report.
 - Audio diagnostics run on demand in the browser, not during `npm run build`.
-- CI covers types, build, and the Python script; it does **not** render audio headlessly.
+- CI covers types, unit tests, build, and the Python script; it does **not** render audio headlessly.
 
 The workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and runs on pushes to `main`, pull requests, and manual dispatch.
 
@@ -617,6 +636,8 @@ Example body:
 | `npm run build` | `vite build` | Production build into `dist/` |
 | `npm run preview` | `vite preview` | Serves the production build locally |
 | `npm run check` | `svelte-check --tsconfig ./tsconfig.json` | Type and accessibility checking |
+| `npm test` | `vitest run` | Unit tests (single run) |
+| `npm run test:watch` | `vitest` | Unit tests in watch mode |
 | `npm run hash:worklet` | `node scripts/worklet-hash.mjs` | Prints the SHA-256 of the worklet in `public/` |
 
 ### 10.2 Session analysis
@@ -684,6 +705,7 @@ The app computes the same SHA-256 at runtime from the bytes the browser actually
    ```bash
    npm install
    npm run check
+   npm test
    npm run build
    ```
 
@@ -735,6 +757,7 @@ Third-party dependencies keep their own licenses:
 | TypeScript | Apache-2.0 |
 | `@sveltejs/vite-plugin-svelte` | MIT |
 | `svelte-check` | MIT |
+| Vitest | MIT |
 
 > `docs/tTIS-review.pdf` is third-party reference material. Its origin and license are not declared, so it is **neither versioned nor redistributed** by this repository and is **not** relicensed by the project's AGPL. It stays in the local environment until the rights are confirmed.
 
@@ -873,6 +896,7 @@ Files analyzed for this README:
 - package.json, package-lock.json (version metadata), vite.config.ts, svelte.config.js, tsconfig.json, index.html, .env.example, .gitignore
 - src/main.ts, src/App.svelte, src/app.css, src/vite-env.d.ts
 - src/lib/protocols.ts, engine.ts, analysis.ts, selftest.ts, session.ts, worklet.ts, profile.ts
+- src/lib/analysis.test.ts, session.test.ts, profile.test.ts
 - src/components/HeadStage.svelte, Scope.svelte, Slider.svelte, Diagnostics.svelte, Sessions.svelte, Profile.svelte, ParticipantView.svelte, PinDialog.svelte
 - public/atis-processor.js, public/ajuda.html, public/apoie.html, public/favicon.svg
 - docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png, docs/assets/neurosound-field.gif
@@ -884,7 +908,7 @@ Files analyzed for this README:
 Information that could not be extracted:
 - Docker: no Dockerfile or docker-compose.yml.
 - Database: no schema, migrations, ORM, or connection.
-- Test coverage: no unit test runner or coverage report.
+- Test coverage: there is a local Vitest suite (`npm test`) but no coverage report.
 - Public remote: configured after the initial analysis at https://github.com/Churinti/neurosound.
 - Real production environment, domain, host, and running telemetry: not configured in the repository.
 - License/origin of docs/tTIS-review.pdf: not declared; the PDF is not versioned, not redistributed, and not relicensed by the project's AGPL.

@@ -314,7 +314,7 @@ uma garantia criptográfica.
 Cada registro guarda:
 
 - código, participante, início/fim, condição, sham, cego;
-- protocolo, modo, ruído, parâmetros no início;
+- protocolo, modo, ruído e parâmetros (estado final no modo manual; snapshot inicial no cego);
 - duração planejada e decorrida;
 - notas, auto-relato (foco/calma/alerta), acurácia e tempo de reação;
 - versão do app e o **SHA-256 do worklet** que gerou o estímulo (campo `dspVersion`;

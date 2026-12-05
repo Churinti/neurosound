@@ -88,7 +88,7 @@
 Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe qual frequência foi realmente entregue, qual foi o nível, se houve clique, nem se o “sham” era de fato um controle. O NeuroSound existe para tornar o estímulo **reprodutível e auditável**:
 
 - o DSP é explícito e testado contra o áudio renderizado;
-- cada sessão grava os 9 parâmetros exatos usados;
+- cada sessão grava os 9 parâmetros do DSP (estado final no modo manual; snapshot inicial no cego);
 - o modo cego sorteia a condição e a oculta;
 - a análise pareada ativa × sham é feita por um script sem dependências.
 
@@ -147,6 +147,7 @@ Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe 
 | Plugin Svelte | `@sveltejs/vite-plugin-svelte` | `^7.3.2` | Compilação Svelte no Vite |
 | Linguagem | **TypeScript** | `^6.0.3` | Tipagem estrita (`strict: true`) |
 | Checagem | `svelte-check` | `^4.7.9` | Diagnóstico de tipos em `.svelte`/`.ts` |
+| Testes | **Vitest** | `^5.1.2` | Testes unitários de domínio (DSP, sessões, perfil) |
 | Áudio | **Web Audio API / AudioWorklet** | nativo do navegador | Síntese em tempo real |
 | Visualização | Canvas 2D + `AnalyserNode` | nativo | Campo acústico, escopo e medidores |
 | Persistência | `localStorage` | nativo | Sessões, perfil, PIN, estatísticas |
@@ -154,7 +155,7 @@ Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe 
 | Banco de dados | — | — | **Não existe** |
 | Backend | — | — | **Não existe** |
 | Docker | — | — | **Não existe** |
-| CI/CD | **GitHub Actions** | workflow versionado | `npm ci`, `check`, `build` e `py_compile` |
+| CI/CD | **GitHub Actions** | workflow versionado | `npm ci`, `check`, `test`, `build` e `py_compile` |
 | Serviços externos | — | — | Nenhum obrigatório; telemetria é opcional |
 
 ### Dependências declaradas
@@ -163,10 +164,12 @@ Sintetizadores de batimentos binaurais costumam ser caixas-pretas: não se sabe 
 {
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@types/node": "^26.6.11",
     "svelte": "^5.60.0",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }
 ```
@@ -335,9 +338,10 @@ Usuário
 - **Sorteio balanceado:** fila persistida em blocos de 2 (um `active`, um `sham`), garantindo equilíbrio a cada duas sessões.
 - **Código de sessão aleatório:** `NS-XXXX` em Crockford base32; não codifica a condição.
 - **Condição oculta:** a UI mostra “sessão cega”, não “ativa/sham”.
-- **Parâmetros travados:** durante a sessão cega, os controles estruturais ficam inertes.
+- **Controles travados:** protocolo, modo manual/cego, duração e condição ficam congelados enquanto a sessão roda; no modo cego, os parâmetros de DSP também ficam inertes.
 - **PIN de experimentador:** hash SHA-256 no `localStorage`; protege contra revelação/saída acidental, não é segurança forte.
 - **Registro completo:** condição, sham, protocolo, modo, ruído, 9 parâmetros, início/fim/duração, auto-relato, acurácia, TR, notas e o **SHA-256 do worklet** que gerou o estímulo.
+- **Parâmetros ao vivo:** no modo manual, o registro guarda o estado final do DSP ao encerrar; no modo cego, guarda o snapshot inicial. O CSV é um retrato, não uma série temporal.
 - **Exportação:** CSV (29 colunas, incluindo `dspVersion`) para análise; JSON para backup/reimportação.
 - **Reuso:** botão **Carregar** restaura qualquer configuração; **Resultado** reabre o formulário de desfecho de uma sessão antiga.
 - **Sessões abandonadas:** um registro sem `endedAt` (fechou a aba sem encerrar) permanece no histórico como “interrompida”.
@@ -472,9 +476,9 @@ npm run preview
 ### Deploy
 
 O deploy público é automático: todo push em `main` dispara o workflow
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), que roda `npm run check`, builda
-na raiz (`BASE_PATH` vazio) e publica em **GitHub Pages**, com o domínio customizado definido em
-`public/CNAME`:
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), que roda `npm run check` e
+`npm test`, builda na raiz (`BASE_PATH` vazio) e publica em **GitHub Pages**, com o domínio
+customizado definido em `public/CNAME`:
 
 **https://neurosound.singularislabs.com.br/**
 
@@ -504,7 +508,23 @@ npm run check
 
 Executa `svelte-check --tsconfig ./tsconfig.json`. Estado atual: **0 erros, 0 avisos**.
 
-### 8.2 Build
+### 8.2 Testes unitários
+
+```bash
+npm test
+```
+
+Executa `vitest run` sobre os módulos de domínio. Estado atual: **24 testes, 3 arquivos, todos verdes**.
+
+| Arquivo | Cobre |
+|---|---|
+| `src/lib/analysis.test.ts` | FFT, espectro, envelope, decimação, correlação e casos-limite (n=0/1, `decimate(x, 0)`, sobreposição vazia) |
+| `src/lib/session.test.ts` | Normalização e limites de importação, alocação cega balanceada, PIN, CSV/JSON |
+| `src/lib/profile.test.ts` | Telemetria agregada, opt-in, timeout e payload sem dados pessoais |
+
+Use `npm run test:watch` para o modo interativo durante o desenvolvimento.
+
+### 8.3 Build
 
 ```bash
 npm run build
@@ -512,7 +532,7 @@ npm run build
 
 Valida a compilação de produção. Estado atual: build conclui com sucesso.
 
-### 8.3 Diagnóstico de áudio no app
+### 8.4 Diagnóstico de áudio no app
 
 Abra o app, role até **Diagnóstico do sinal** e clique em **Executar**. Os 16 testes renderizam o worklet real em `OfflineAudioContext` a **48 kHz e 44,1 kHz** e medem o resultado:
 
@@ -535,7 +555,7 @@ Abra o app, role até **Diagnóstico do sinal** e clique em **Executar**. Os 16 
 | 15 | `beat-mono-44k` | Batimento monaural a 44,1 kHz | Δf ± 0,4 Hz |
 | 16 | `itd-44k` | ITD fracionário a 44,1 kHz | lag esperado ± 2 amostras, corr > 0,9 |
 
-### 8.4 Teste manual da análise
+### 8.5 Teste manual da análise
 
 O script foi validado com CSV sintético e com CSV exportado pelo app. Exemplo:
 
@@ -543,12 +563,12 @@ O script foi validado com CSV sintético e com CSV exportado pelo app. Exemplo:
 python scripts/analyze_sessions.py sessoes.csv --metric accuracyPct --boot 2000
 ```
 
-### 8.5 O que não existe
+### 8.6 O que não existe
 
-- Não há Jest, Vitest, Playwright ou Cypress.
+- Não há Playwright, Cypress ou teste E2E automatizado.
 - Não há relatório de cobertura.
 - O diagnóstico de áudio é executado sob demanda no navegador, não no `npm run build`.
-- O CI cobre tipos, build e o script Python; ele **não** renderiza áudio em headless.
+- O CI cobre tipos, testes unitários, build e o script Python; ele **não** renderiza áudio em headless.
 
 O workflow está em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e roda em `push` para `main`, pull requests e execução manual.
 
@@ -617,6 +637,8 @@ Exemplo de corpo:
 | `npm run build` | `vite build` | Build de produção em `dist/` |
 | `npm run preview` | `vite preview` | Serve o build de produção localmente |
 | `npm run check` | `svelte-check --tsconfig ./tsconfig.json` | Checagem de tipos e acessibilidade |
+| `npm test` | `vitest run` | Testes unitários (execução única) |
+| `npm run test:watch` | `vitest` | Testes unitários em modo watch |
 | `npm run hash:worklet` | `node scripts/worklet-hash.mjs` | Imprime o SHA-256 do worklet em `public/` |
 
 ### 10.2 Análise de sessões
@@ -684,6 +706,7 @@ O app calcula o mesmo SHA-256 em runtime, a partir dos bytes que o navegador car
    ```bash
    npm install
    npm run check
+   npm test
    npm run build
    ```
 
@@ -735,6 +758,7 @@ Dependências de terceiros mantêm suas próprias licenças:
 | TypeScript | Apache-2.0 |
 | `@sveltejs/vite-plugin-svelte` | MIT |
 | `svelte-check` | MIT |
+| Vitest | MIT |
 
 > O arquivo `docs/tTIS-review.pdf` é material de referência de terceiros. Sua origem e licença não estão declaradas, então ele **não é versionado nem redistribuído** por este repositório e **não** é relicenciado pela AGPL do projeto. Ele permanece apenas no ambiente local até que os direitos sejam confirmados.
 
@@ -873,6 +897,7 @@ Arquivos analisados para este README:
 - package.json, package-lock.json (metadados de versão), vite.config.ts, svelte.config.js, tsconfig.json, index.html, .env.example, .gitignore
 - src/main.ts, src/App.svelte, src/app.css, src/vite-env.d.ts
 - src/lib/protocols.ts, engine.ts, analysis.ts, selftest.ts, session.ts, worklet.ts, profile.ts
+- src/lib/analysis.test.ts, session.test.ts, profile.test.ts
 - src/components/HeadStage.svelte, Scope.svelte, Slider.svelte, Diagnostics.svelte, Sessions.svelte, Profile.svelte, ParticipantView.svelte, PinDialog.svelte
 - public/atis-processor.js, public/ajuda.html, public/apoie.html, public/favicon.svg
 - docs/assets/neurosound-logo.png, docs/assets/neurosound-screenshot.png, docs/assets/neurosound-field.gif
@@ -884,7 +909,7 @@ Arquivos analisados para este README:
 Informações que não foi possível extrair:
 - Docker: não há Dockerfile nem docker-compose.yml.
 - Banco de dados: não há schema, migrations, ORM ou conexão.
-- Cobertura de testes: não há runner de testes unitários nem relatório de coverage.
+- Cobertura de testes: há suíte Vitest local (`npm test`), mas não há relatório de cobertura.
 - Remote público: configurado após a análise inicial em https://github.com/Churinti/neurosound.
 - Ambiente de produção real, domínio, host e telemetria em operação: não configurados no repositório.
 - Licença/origem de docs/tTIS-review.pdf: não declarada; o PDF não é versionado, não é redistribuído e não é relicenciado pela AGPL do projeto.
