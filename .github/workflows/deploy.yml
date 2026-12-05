@@ -32,6 +32,9 @@ jobs:
       - name: Type and accessibility check
         run: npm run check
 
+      - name: Unit tests
+        run: npm test
+
       - name: Production build for the custom domain root
         run: npm run build
 

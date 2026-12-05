@@ -31,6 +31,9 @@ jobs:
       - name: Type and accessibility check
         run: npm run check
 
+      - name: Unit tests
+        run: npm test
+
       - name: Production build
         run: npm run build
 

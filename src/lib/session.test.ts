@@ -1,0 +1,207 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import { DEFAULT_PARAMS, type AtisParams } from './protocols';
+import {
+  appendRecord,
+  clearRecords,
+  loadRecords,
+  mergeRecords,
+  nextCondition,
+  parseImport,
+  resetAllocation,
+  returnCondition,
+  setPin,
+  storageAvailable,
+  storageStatus,
+  toCsv,
+  updateRecord,
+  type SessionRecord
+} from './session';
+
+class MemoryStorage implements Storage {
+  private map = new Map<string, string>();
+
+  get length(): number {
+    return this.map.size;
+  }
+
+  clear(): void {
+    this.map.clear();
+  }
+
+  getItem(key: string): string | null {
+    return this.map.has(key) ? this.map.get(key)! : null;
+  }
+
+  key(index: number): string | null {
+    return [...this.map.keys()][index] ?? null;
+  }
+
+  removeItem(key: string): void {
+    this.map.delete(key);
+  }
+
+  setItem(key: string, value: string): void {
+    this.map.set(key, String(value));
+  }
+}
+
+function makeRecord(id: string, overrides: Partial<SessionRecord> = {}): SessionRecord {
+  return {
+    id,
+    startedAt: '2026-01-01T00:00:00.000Z',
+    endedAt: '2026-01-01T00:20:00.000Z',
+    condition: 'active',
+    sham: 'off',
+    blind: false,
+    participant: 'P01',
+    protocolId: 'focus',
+    protocolName: 'Foco',
+    mode: 'monaural',
+    noiseType: 'pink',
+    params: { ...DEFAULT_PARAMS },
+    plannedMinutes: 20,
+    elapsedSec: 1200,
+    ratings: { focus: 5, calm: 5, alert: 5 },
+    accuracyPct: 80,
+    reactionMs: 450,
+    notes: '',
+    appVersion: '1.1.0',
+    dspVersion: 'abc',
+    ...overrides
+  };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', new MemoryStorage());
+  clearRecords();
+  resetAllocation();
+});
+
+describe('CSV export', () => {
+  it('neutralises spreadsheet formulas in text fields', () => {
+    const csv = toCsv([
+      makeRecord('NS-A', { notes: '=HYPERLINK("http://example.com")' })
+    ]);
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).not.toContain(',=HYPERLINK');
+  });
+
+  it('keeps negative numeric parameters numeric', () => {
+    const params: AtisParams = { ...DEFAULT_PARAMS, itdBias: -0.0007 };
+    const csv = toCsv([makeRecord('NS-B', { params })]);
+    expect(csv).toContain(',-0.0007,');
+  });
+});
+
+describe('import normalisation', () => {
+  it('fills missing fields with safe defaults', () => {
+    const [rec] = parseImport(
+      JSON.stringify({
+        records: [{ id: 'NS-OLD', startedAt: '2025-01-01T00:00:00.000Z', condition: 'sham' }]
+      })
+    );
+    expect(rec.params).toEqual(DEFAULT_PARAMS);
+    expect(rec.plannedMinutes).toBe(20);
+    expect(rec.elapsedSec).toBe(0);
+    expect(rec.mode).toBe('binaural');
+    expect(rec.noiseType).toBe('pink');
+    expect(rec.ratings).toBeNull();
+    expect(rec.accuracyPct).toBeNull();
+    expect(rec.reactionMs).toBeNull();
+  });
+
+  it('clamps out-of-range parameters and scores', () => {
+    const [rec] = parseImport(
+      JSON.stringify({
+        records: [
+          {
+            id: 'NS-CLAMP',
+            startedAt: '2025-01-01T00:00:00.000Z',
+            condition: 'active',
+            params: { carrierFreq: 9999, deltaFreq: -10, noiseLevel: 5 },
+            accuracyPct: 150,
+            reactionMs: -5,
+            ratings: { focus: 99, calm: 5, alert: 5 }
+          }
+        ]
+      })
+    );
+    expect(rec.params.carrierFreq).toBe(900);
+    expect(rec.params.deltaFreq).toBe(0.5);
+    expect(rec.params.noiseLevel).toBe(0.3);
+    expect(rec.accuracyPct).toBe(100);
+    expect(rec.reactionMs).toBeNull();
+    expect(rec.ratings?.focus).toBe(10);
+  });
+
+  it('rejects invalid and oversized JSON with a friendly message', () => {
+    expect(() => parseImport('{nope')).toThrow(/JSON inválido/);
+    expect(() => parseImport('{"records": [{"id": "x"}]}')).toThrow(/Nenhuma sessão válida/);
+    expect(() => parseImport('x'.repeat(5 * 1024 * 1024 + 1))).toThrow(/grande demais/);
+  });
+});
+
+describe('storage fallback', () => {
+  it('appends and updates records through localStorage', () => {
+    expect(appendRecord(makeRecord('NS-A'))).toHaveLength(1);
+    const updated = updateRecord('NS-A', { notes: 'depois' });
+    expect(updated[0].notes).toBe('depois');
+    expect(loadRecords()).toHaveLength(1);
+    expect(storageAvailable()).toBe(true);
+  });
+
+  it('keeps records in memory when writes fail and recovers later', () => {
+    const failing = new MemoryStorage();
+    failing.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    vi.stubGlobal('localStorage', failing);
+    clearRecords();
+
+    expect(appendRecord(makeRecord('NS-B'))).toHaveLength(1);
+    expect(storageAvailable()).toBe(false);
+    expect(get(storageStatus).available).toBe(false);
+    expect(updateRecord('NS-B', { notes: 'em memória' })[0].notes).toBe('em memória');
+
+    vi.stubGlobal('localStorage', new MemoryStorage());
+    const recovered = appendRecord(makeRecord('NS-C'));
+    expect(recovered).toHaveLength(2);
+    expect(storageAvailable()).toBe(true);
+    expect(get(storageStatus).available).toBe(true);
+  });
+
+  it('merges imported records by id', () => {
+    appendRecord(makeRecord('NS-A', { notes: 'antigo' }));
+    const merged = mergeRecords([makeRecord('NS-A', { notes: 'novo' }), makeRecord('NS-B')]);
+    expect(merged).toHaveLength(2);
+    expect(merged.find((r) => r.id === 'NS-A')?.notes).toBe('novo');
+  });
+});
+
+describe('blind allocation', () => {
+  it('returns a drawn condition to the front of the queue', () => {
+    resetAllocation();
+    const first = nextCondition();
+    returnCondition(first);
+    expect(nextCondition()).toBe(first);
+  });
+
+  it('balances each block of two', () => {
+    resetAllocation();
+    const first = nextCondition();
+    const second = nextCondition();
+    expect(new Set([first, second])).toEqual(new Set(['active', 'sham']));
+  });
+});
+
+describe('PIN storage', () => {
+  it('reports a friendly error when localStorage refuses the write', async () => {
+    const failing = new MemoryStorage();
+    failing.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    vi.stubGlobal('localStorage', failing);
+    await expect(setPin('1234')).rejects.toThrow(/salvar o PIN/);
+  });
+});
