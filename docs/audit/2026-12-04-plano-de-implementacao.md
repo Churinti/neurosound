@@ -457,3 +457,41 @@ Cobertura mínima:
 | 4 | Baixo | testes e limpeza; não altera comportamento de produção |
 
 A ordem recomendada é Fase 1 → 2 → 3 → 4, com commit separado por fase para facilitar revisão e rollback.
+
+---
+
+## 6. Registro de validação (2026-12-05)
+
+Todas as fases foram aplicadas e verificadas. Resultados:
+
+| Verificação | Resultado |
+|---|---|
+| `npm test` | 24 testes, 3 arquivos, verdes (local e CI) |
+| `npm run check` | 0 erros, 0 avisos |
+| `npm run build` | sucesso; bundle estático em `dist/` |
+| `npm audit` | 0 vulnerabilidades |
+| Diagnóstico in-app | **16/16** no preview local e em produção |
+| Hash do worklet | `691818943b72a084757a1ba30fe3119d00eca9eb0511c056ba63e3f48c2d8e9e` |
+| Console | 0 erros em produção |
+| Assets de produção | `/ajuda.html`, `/apoie.html`, `/og.png`, `/atis-processor.js` → 200 |
+
+Cenários E2E:
+
+- **C1:** parar e reiniciar em ~250 ms mantém `AudioContext.state === "running"`.
+- **C2:** sessão de 20 min encerrada cedo grava `elapsedSec` coerente (~14 s e ~13 s nos testes).
+- **C3:** falha de `setItem` no meio do salvamento mantém o registro em memória e exibe o aviso reativo em Sessões e Perfil. O aviso agora depende de `storageStatus` (store), não de uma leitura não reativa.
+- **C4:** acurácia `87.5` e notas persistem após Sessão → Perfil → Sessão; selo “salvo ✓” reaparece.
+- **C5:** “Manual”, “Cega”, “10 min” e “20 min” ficam `disabled` durante a sessão e voltam ao encerrar.
+- **C6:** CSV com 29 colunas; nota `=HYPERLINK(...)` exportada como `'=HYPERLINK(...)`.
+- **M5:** alterar Δf de 40 para 30 no modo manual grava o estado final (`deltaFreq: 30`).
+- **M6:** ações destrutivas/carregamento do histórico ficam desabilitadas durante a sessão; exportação continua disponível.
+- **M10:** acurácia 150% e tempo de reação −10 ms são rejeitados com mensagem amigável.
+- **M12:** foco entra no diálogo, Escape fecha e restaura o foco; Tab e Shift+Tab fazem wrap.
+- **M18:** CSV com n=3 imprime “Piloto (n < 20): descritivo, sem inferência”, sem p-valor; `--boot 0` sai com código 2; `nan`/`inf` são ignorados.
+
+Publicação:
+
+- Commits: `783a850` (correções), `df0208b` (testes/CI), `3e9d38d` (docs), `103a06d` (auditoria), `05ca103` (CSP/OG).
+- CI `47552514425`: sucesso.
+- Deploy `47552514336`: sucesso.
+- Produção: `https://neurosound.singularislabs.com.br/` com CSP e `og.png` no domínio.
