@@ -22,37 +22,42 @@ ficam registrados para não virarem folclore; itens futuros são intenção, nã
 
 ---
 
-## 2. Agora — v1.3 (esta rodada)
+## 2. Concluído — v1.3
 
 ### 2.1 Blindagem de engenharia e open source
 
-- [~] **R1. E2E com Playwright** para os fluxos críticos: gate de fones, início/fim
+- [x] **R1. E2E com Playwright** para os fluxos críticos: gate de fones, início/fim
   de sessão, guardrail de 30 Hz, fluxo pós-sessão, exportação CSV e modo
   participante. Motivo: os testes unitários não tocam no navegador.
-- [~] **R2. Pacote de citação e release:** `CITATION.cff`, `CHANGELOG.md`,
+- [x] **R2. Pacote de citação e release:** `CITATION.cff`, `CHANGELOG.md`,
   `CONTRIBUTING.md`, templates de issue/PR e `docs/ROADMAP.md`.
-- [~] **R3. Higiene de dependências:** Dependabot, `npm audit` no CI e actions
+- [x] **R3. Higiene de dependências:** Dependabot, `npm audit` no CI e actions
   atualizadas para as majors que rodam em Node 24.
-- [~] **R4. DOI de software (Zenodo):** preparar o release para arquivamento e
+- [x] **R4. DOI de software (Zenodo):** preparar o release para arquivamento e
   documentar o passo a passo. O DOI em si depende de ativar a integração no Zenodo.
 
 ### 2.2 Método e uso em laboratório
 
-- [~] **R5. Fluxo guiado pós-sessão:** fones → sessão → “ouviu o batimento?” →
+- [x] **R5. Fluxo guiado pós-sessão:** fones → sessão → “ouviu o batimento?” →
   palpite → só então revelar. O botão de revelar fica bloqueado até o palpite (e o
   batimento) estarem registrados em sessão cega.
-- [~] **R6. Recuperação de sessão órfã:** sessão iniciada e nunca encerrada (aba
+- [x] **R6. Recuperação de sessão órfã:** sessão iniciada e nunca encerrada (aba
   fechada, crash) pode ser finalizada como interrompida ou descartada, sem inventar
   duração.
-- [~] **R7. Relatório local (.md):** relatório por sessão e relatório descritivo do
+- [x] **R7. Relatório local (.md):** relatório por sessão e relatório descritivo do
   estudo com cobertura de fones, batimento e índice de Bang — para quem não roda
   Python. Sem p-valor e sem inferência.
-- [~] **R8. Wake Lock:** manter a tela acesa durante a sessão quando o navegador
+- [x] **R8. Wake Lock:** manter a tela acesa durante a sessão quando o navegador
   suportar; documentar que o áudio ainda pode parar em segundo plano.
-- [~] **R9. Divergência de portadora do Foco:** documentar que o ASSR de 40 Hz foi
+- [x] **R9. Divergência de portadora do Foco:** documentar que o ASSR de 40 Hz foi
   medido com portadora de ~400 Hz e que o preset usa 220 Hz (ajustável). Não mudar o
   default sem dados.
-- [~] **R10. Versão 1.3.0:** schema CSV mantém 32 colunas; nenhuma mudança de DSP.
+- [x] **R10. Versão 1.3.0:** schema CSV mantém 32 colunas; nenhuma mudança de DSP.
+
+> **Verificação da v1.3 (2026-12-06):** `check`, 35 testes unitários, 6 testes E2E e
+> build verdes localmente e no CI; deploy do commit `190a676` publicado em
+> `neurosound.singularislabs.com.br`, com os mesmos hashes de asset do build local;
+> `/ajuda.html` e `/apoie.html` em v1.3.
 
 ---
 
