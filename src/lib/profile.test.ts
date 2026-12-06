@@ -17,6 +17,7 @@ const record: SessionRecord = {
   condition: 'active',
   sham: 'off',
   blind: false,
+  headphones: true,
   participant: 'PARTICIPANTE-123',
   protocolId: 'focus',
   protocolName: 'Foco',
@@ -28,8 +29,10 @@ const record: SessionRecord = {
   ratings: { focus: 9, calm: 8, alert: 7 },
   accuracyPct: 99,
   reactionMs: 987654,
+  beatPerceived: 'yes',
+  guess: 'active',
   notes: 'NOTA-PRIVADA',
-  appVersion: '1.1.0',
+  appVersion: '1.2.0',
   dspVersion: 'hash'
 };
 

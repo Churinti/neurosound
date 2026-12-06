@@ -6,13 +6,28 @@
     code: string | null;
     volume: number;
     error: string | null;
+    headphonesConfirmed: boolean;
+    onHeadphones: (value: boolean) => void;
+    onTestChannel: (side: 'left' | 'right') => void;
     onToggle: () => void;
     onVolume: (value: number) => void;
     onExit: () => void;
   }
 
-  let { playing, busy, remaining, code, volume, error, onToggle, onVolume, onExit }: Props =
-    $props();
+  let {
+    playing,
+    busy,
+    remaining,
+    code,
+    volume,
+    error,
+    headphonesConfirmed,
+    onHeadphones,
+    onTestChannel,
+    onToggle,
+    onVolume,
+    onExit
+  }: Props = $props();
 
   const timeLeft = $derived(
     `${String(Math.floor(Math.max(0, remaining) / 60)).padStart(2, '0')}:${String(
@@ -47,7 +62,34 @@
       {/if}
     </p>
 
-    <button class="participant-play" class:stop={playing} onclick={onToggle} disabled={busy}>
+    <div class="participant-prep">
+      <label class="participant-check">
+        <input
+          type="checkbox"
+          checked={headphonesConfirmed}
+          disabled={playing || busy}
+          onchange={(event) => onHeadphones((event.currentTarget as HTMLInputElement).checked)}
+        />
+        <span>Estou usando fones de ouvido e o som sai nos dois lados.</span>
+      </label>
+      {#if !playing}
+        <div class="participant-actions">
+          <button class="btn ghost" onclick={() => onTestChannel('left')} disabled={busy}>
+            Testar L
+          </button>
+          <button class="btn ghost" onclick={() => onTestChannel('right')} disabled={busy}>
+            Testar R
+          </button>
+        </div>
+      {/if}
+    </div>
+
+    <button
+      class="participant-play"
+      class:stop={playing}
+      onclick={onToggle}
+      disabled={busy || !headphonesConfirmed}
+    >
       {#if busy}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-6.2-8.6" stroke-linecap="round" />
@@ -66,6 +108,10 @@
         <span>Iniciar</span>
       {/if}
     </button>
+
+    {#if !headphonesConfirmed}
+      <p class="participant-code">Confirme o uso de fones para liberar o início.</p>
+    {/if}
 
     <label class="participant-volume">
       <span>Volume</span>

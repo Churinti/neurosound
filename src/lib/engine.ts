@@ -205,6 +205,46 @@ export class AtisEngine {
     }, 1300);
   }
 
+  /**
+   * Short 440 Hz tone in one ear, used only for the headphone/channel check
+   * before a session. It bypasses the worklet and never overlaps a running
+   * session.
+   */
+  async playChannelCheck(side: 'left' | 'right'): Promise<void> {
+    if (this.playing) return;
+    await this.init();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') await ctx.resume();
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const panner = ctx.createStereoPanner();
+    const now = ctx.currentTime;
+
+    osc.type = 'sine';
+    osc.frequency.value = 440;
+    panner.pan.value = side === 'left' ? -1 : 1;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+
+    osc.connect(gain);
+    gain.connect(panner);
+    panner.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+        panner.disconnect();
+      } catch {
+        /* nodes may already be disconnected by the browser */
+      }
+    };
+  }
+
   /** Live meters, read from the analyser time-domain buffer. */
   readMeters(): { peak: number; rms: number } {
     if (!this.analyser) return { peak: 0, rms: 0 };

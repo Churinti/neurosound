@@ -125,6 +125,28 @@ espacial**, sem claim neurológico.
 
 ---
 
+## 10. Camada de método v1.2 (sem tocar no DSP)
+
+A v1.2 não muda a síntese. Ela registra o que a literatura permite afirmar e o que o
+participante percebeu, para que o CSV não seja interpretado como prova de eficácia.
+
+| Decisão | Por quê |
+|---|---|
+| **Selo de evidência por preset** | “Foco” e “Sono” não podem ser lidos como promessa. O selo separa ASSR estabelecido, evidência limitada, base teórica e não estabelecido. |
+| **Guardrail de Δf > 30 Hz no modo binatural** | O batimento binaural é percebido em ~1–30 Hz (Oster, 1973; Ingendoh et al., 2023). Acima disso, o slider produzia rugosidade, não batimento. O aviso sugere monaural, mas não bloqueia. |
+| **Confirmação de fones + teste L/R por sessão** | Sem fones, o batimento binaural se cancela acusticamente. O teste toca 440 Hz em um canal, confirma o roteamento e grava `headphones` no registro. Não mede polaridade absoluta. |
+| **“Ouviu o batimento?” (`beatPerceived`)** | Separa falha de fone/volume de ausência de efeito. É auto-relato, não medida. |
+| **Palpite de condição (`guess`) e índice de Bang** | O cegamento deixa de ser uma suposição. `BI = (corretos − errados) / respostas`, com “não sei” valendo 0; só sessões `blind=true`. É descritivo, não corrige o efeito. |
+| **Template de pré-registro** | Hipótese, n, desfecho primário, ordem, cegamento e plano de análise precisam ser congelados antes da coleta. |
+
+O CSV passa de 29 para **32 colunas**; registros antigos recebem `headphones = null`,
+`beatPerceived = ""` e `guess = ""` na normalização. A versão do app sobe para `1.2.0`.
+
+**O que não entrou:** HRTF, tFUS/LIFU, CLAS com EEG e GENUS. Nenhum deles é um ajuste
+de software; todos mudam hardware, regulação ou o próprio desenho.
+
+---
+
 ## O que continua em aberto
 
 - **Validação perceptiva**: os protocolos são hipóteses plausíveis, não achados.
@@ -134,5 +156,6 @@ espacial**, sem claim neurológico.
 - **Background audio**: para o modo "Study Companion" no mobile é preciso
   empacotar com Capacitor e configurar a sessão de áudio (`mixWithOthers` no iOS,
   foreground service no Android).
-- **Verificação de polaridade**: o teste de "esquerda/direita" no primeiro acesso
-  ainda não foi implementado.
+- **Polaridade absoluta**: o teste L/R confirma o roteamento, mas não se o fone
+  inverte a fase. Um teste de polaridade exigiria um microfone ou um arquivo de
+  referência.

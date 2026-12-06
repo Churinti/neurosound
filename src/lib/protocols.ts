@@ -1,5 +1,14 @@
 export type Mode = 'binaural' | 'monaural' | 'hybrid';
 export type NoiseType = 'pink' | 'brown' | 'white';
+export type EvidenceLevel = 'mechanism' | 'limited' | 'theoretical' | 'not-established';
+
+export interface Evidence {
+  level: EvidenceLevel;
+  /** Short label shown next to the protocol. */
+  label: string;
+  /** One honest sentence about what the evidence does and does not support. */
+  note: string;
+}
 
 export interface AtisParams {
   carrierFreq: number;
@@ -44,6 +53,8 @@ export interface Protocol {
   tagline: string;
   /** Why this delivery mode was chosen. Shown in the UI. */
   rationale: string;
+  /** Honest evidence label; never a clinical claim. */
+  evidence: Evidence;
   accent: string;
   mode: Mode;
   params: AtisParams;
@@ -58,6 +69,11 @@ export const PROTOCOLS: Protocol[] = [
     tagline: 'Vigília atenta e processamento rápido',
     rationale:
       '40 Hz é entregue em modo monaural isocrônico. Batimentos binaurais acima de ~30 Hz são pouco confiáveis; o gating monaural gera um ASSR de 40 Hz robusto nos dois hemisférios.',
+    evidence: {
+      level: 'mechanism',
+      label: 'ASSR estabelecido',
+      note: '40 Hz monaural evoca resposta auditiva em regime estacionário; efeito cognitivo não estabelecido (Schwarz & Taylor, 2005; Ingendoh et al., 2023).'
+    },
     accent: '#5eead4',
     mode: 'monaural',
     sessionMinutes: 20,
@@ -76,6 +92,11 @@ export const PROTOCOLS: Protocol[] = [
     tagline: 'Calma alerta, leitura e escrita',
     rationale:
       '10 Hz no modo binaural clássico: é a faixa onde o complexo olivar superior resolve diferenças de fase com maior precisão.',
+    evidence: {
+      level: 'limited',
+      label: 'Evidência limitada',
+      note: 'Meta-análise de 22 estudos relata efeito médio (g = 0,45), com alta heterogeneidade; não é previsão individual (Garcia-Argibay et al., 2019).'
+    },
     accent: '#a5b4fc',
     mode: 'binaural',
     sessionMinutes: 20,
@@ -93,7 +114,12 @@ export const PROTOCOLS: Protocol[] = [
     band: 'Theta–Gamma 6/40',
     tagline: 'Acoplamento cruzado para memória de trabalho',
     rationale:
-      'Híbrido: o batimento de 40 Hz é aninhado em ciclos de 6 Hz, reproduzindo o acoplamento theta-gamma associado a codificação e recuperação de memória.',
+      'Híbrido: o batimento de 40 Hz é aninhado em ciclos de 6 Hz, inspirado no modelo de acoplamento theta–gamma associado a codificação e recuperação de memória.',
+    evidence: {
+      level: 'theoretical',
+      label: 'Base teórica',
+      note: 'Modelo theta–gamma de memória de trabalho; sem ensaio humano consistente com este estímulo (Lisman & Jensen, 2013).'
+    },
     accent: '#fbbf24',
     mode: 'hybrid',
     sessionMinutes: 25,
@@ -114,6 +140,11 @@ export const PROTOCOLS: Protocol[] = [
     tagline: 'Transição para relaxamento profundo',
     rationale:
       '6 Hz binaural com portadora de 180 Hz. A portadora fica na faixa de máxima sensibilidade a ITD, o que torna o batimento mais estável e perceptível.',
+    evidence: {
+      level: 'limited',
+      label: 'Evidência limitada',
+      note: 'Theta binaural tem evidência de baixa certeza e resultados heterogêneos (Fatima et al., 2026; Ingendoh et al., 2023).'
+    },
     accent: '#67e8f9',
     mode: 'binaural',
     sessionMinutes: 15,
@@ -133,6 +164,11 @@ export const PROTOCOLS: Protocol[] = [
     tagline: 'Desaceleração antes de dormir',
     rationale:
       '2 Hz binaural com portadora baixa (150 Hz) e ruído marrom: o ruído grave reduz a saliência do tom puro, que costuma causar fadiga auditiva.',
+    evidence: {
+      level: 'not-established',
+      label: 'Não estabelecido',
+      note: 'Sem evidência de melhora do sono com estímulo aberto; CLAS exige EEG e não é o que o app faz (Dudysová et al., 2024; Perrault et al., 2025).'
+    },
     accent: '#818cf8',
     mode: 'binaural',
     sessionMinutes: 30,

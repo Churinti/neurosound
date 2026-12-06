@@ -28,6 +28,8 @@ vire um produto incoerente.
 | Diagnóstico / tratamento | não é dispositivo médico; sem claims clínicos |
 | Medição de SPL | o app não conhece a sensibilidade do fone |
 | EEG / neurofeedback | exige hardware e outro produto |
+| **CLAS** (*closed-loop auditory stimulation*) | exige EEG em tempo real para alinhar o som à fase da oscilação lenta; o app entrega estímulo **aberto**, não fecha a malha |
+| **GENUS** (40 Hz luz + som) | é um dispositivo médico combinado, com protocolo de 6 meses e desfecho clínico; o preset de 40 Hz do app **não** é GENUS e não herda sua evidência |
 
 ---
 

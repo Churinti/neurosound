@@ -372,7 +372,7 @@
   <section class="card">
     <div class="card-head">
       <h2>Sobre</h2>
-      <span class="pill">v1.1.0 · pesquisa</span>
+      <span class="pill">v1.2.0 · pesquisa</span>
     </div>
     <div class="card-body">
       <p class="hint" style="margin:0 0 10px">

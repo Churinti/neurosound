@@ -65,6 +65,10 @@ def to_float(value: object) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def as_bool(value: object) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "yes", "sim")
+
+
 def load_rows(path: str) -> list[dict[str, str]]:
     with open(path, newline="", encoding="utf-8-sig") as handle:
         return list(csv.DictReader(handle))
@@ -113,6 +117,62 @@ def num(value: float, signed: bool = True) -> str:
     return f"{value:+.3f}" if signed else f"{value:.4f}"
 
 
+def blinding_summary(rows: list[dict[str, str]]) -> dict[str, dict[str, int]]:
+    """Count correct/incorrect/unsure guesses per condition (blind sessions only)."""
+    summary = {
+        condition: {"correct": 0, "incorrect": 0, "unsure": 0, "missing": 0}
+        for condition in ("active", "sham")
+    }
+    for row in rows:
+        if not as_bool(row.get("blind")):
+            continue
+        condition = (row.get("condition") or "").strip()
+        if condition not in summary:
+            continue
+        guess = (row.get("guess") or "").strip()
+        if guess == "unsure":
+            summary[condition]["unsure"] += 1
+        elif guess not in ("active", "sham"):
+            summary[condition]["missing"] += 1
+        elif guess == condition:
+            summary[condition]["correct"] += 1
+        else:
+            summary[condition]["incorrect"] += 1
+    return summary
+
+
+def print_blinding(rows: list[dict[str, str]]) -> None:
+    print("Cegamento (indice de Bang):")
+    if not rows or "guess" not in rows[0]:
+        print("  coluna 'guess' ausente neste CSV (formato antigo).")
+        return
+    summary = blinding_summary(rows)
+    total = sum(
+        counts["correct"] + counts["incorrect"] + counts["unsure"]
+        for counts in summary.values()
+    )
+    if total == 0:
+        print("  nenhuma sessao cega com palpite registrado.")
+        return
+    for condition in ("active", "sham"):
+        counts = summary[condition]
+        n = counts["correct"] + counts["incorrect"] + counts["unsure"]
+        if n == 0:
+            continue
+        # Bang et al. (2004): (correct - incorrect) / responses, unsure = 0.
+        bi = (counts["correct"] - counts["incorrect"]) / n
+        print(
+            f"  {condition:<7} BI = {bi:+.2f}  "
+            f"(n={n}; {counts['correct']} corretos, "
+            f"{counts['incorrect']} errados, {counts['unsure']} nao sei)"
+        )
+        decided = counts["correct"] + counts["incorrect"]
+        if decided:
+            print(f"          acertos entre decididos: {counts['correct'] / decided:.0%}")
+    print("  BI = (corretos - errados) / respostas; 0 = cegamento perfeito; +/-1 = extremo.")
+    print("  n pequeno: trate como descritivo.")
+
+
 def main() -> int:
     args = parse_args()
     rows = load_rows(args.csv)
@@ -154,6 +214,8 @@ def main() -> int:
         print("  4. O modo cego estava ligado? Sem ele não há sorteio de condição.")
         if skipped:
             print(f"\n({skipped} linha(s) ignorada(s) por condição ou métrica ausente.)")
+        print()
+        print_blinding(rows)
         return 1
 
     diffs = [item[3] for item in paired]
@@ -210,6 +272,8 @@ def main() -> int:
     print()
     print("Lembrete: d_z e o efeito padronizado dentro do participante.")
     print("IC cruzando 0 nao prova ausencia de efeito; IC dentro de +/-0,2 sugere equivalencia pratica.")
+    print()
+    print_blinding(rows)
     return 0
 
 

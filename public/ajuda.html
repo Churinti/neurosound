@@ -312,6 +312,7 @@
         <nav class="toc" aria-label="Atalhos">
           <a href="#primeira">Primeira sessão</a>
           <a href="#tela">Mapa da tela</a>
+          <a href="#evidencia">Evidência</a>
           <a href="#cego">Cego e sham</a>
           <a href="#participante">Modo participante</a>
           <a href="#dados">Dados</a>
@@ -323,12 +324,13 @@
           <h2 id="primeira">Primeira sessão em 5 minutos</h2>
           <ol>
             <li>Coloque um fone <strong>estéreo</strong> e comece com o volume do sistema baixo.</li>
+            <li>Marque <strong>“Estou usando fones de ouvido”</strong> e use <strong>Testar esquerda/direita</strong> para ouvir o tom curto em cada lado.</li>
             <li>Escolha um protocolo (o padrão é <strong>Foco</strong>).</li>
             <li>Confira a duração: 10, 20 ou 30 minutos.</li>
-            <li>Clique em <strong>Iniciar sessão</strong>.</li>
+            <li>Clique em <strong>Iniciar sessão</strong>. O início só é liberado depois da confirmação de fones.</li>
             <li>Ajuste o <strong>Volume</strong> aos poucos (0–90%).</li>
             <li>Clique em <strong>Encerrar sessão</strong> ou espere o timer chegar a zero.</li>
-            <li>Preencha o resultado da última sessão (foco, calma, alerta e tarefa, se houver).</li>
+            <li>Preencha o resultado (foco, calma, alerta, “ouviu o batimento?”, palpite de condição e tarefa, se houver).</li>
             <li>Exporte o CSV em <strong>Registro de sessões</strong> antes de limpar o navegador.</li>
           </ol>
           <p class="note">
@@ -348,8 +350,8 @@
               <tbody>
                 <tr><td><strong>Campo acústico</strong></td><td>Visualiza o envelope; em sessão cega mostra 0,2 Hz para não revelar a condição.</td></tr>
                 <tr><td><strong>Análise</strong></td><td>Osciloscópio e medidores de RMS e pico do sinal renderizado.</td></tr>
-                <tr><td><strong>Protocolo</strong></td><td>Presets com modo, banda e duração sugerida.</td></tr>
-                <tr><td><strong>Transporte</strong></td><td>Iniciar/Encerrar, timer regressivo e duração.</td></tr>
+                <tr><td><strong>Protocolo</strong></td><td>Presets com modo, banda, duração e selo de evidência.</td></tr>
+                <tr><td><strong>Transporte</strong></td><td>Iniciar/Encerrar, timer, duração, confirmação de fones e teste L/R.</td></tr>
                 <tr><td><strong>Parâmetros</strong></td><td>Nove controles ao vivo; travados durante sessão cega.</td></tr>
                 <tr><td><strong>Condição experimental</strong></td><td>Manual (ativa/sham) ou Cega (sorteio balanceado).</td></tr>
                 <tr><td><strong>Registro de sessões</strong></td><td>Código, condição oculta, histórico, PIN e exportação.</td></tr>
@@ -362,6 +364,32 @@
         </section>
 
         <section class="card">
+          <h2 id="evidencia">Evidência dos protocolos</h2>
+          <p>
+            O selo ao lado de cada preset resume o que a literatura sustenta para aquele tipo de
+            estímulo. Ele não é uma promessa de resultado.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Preset</th><th>Selo</th><th>O que sustenta</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Foco</strong></td><td>ASSR estabelecido</td><td>40 Hz monaural evoca resposta auditiva em regime estacionário.</td></tr>
+                <tr><td><strong>Fluxo</strong></td><td>Evidência limitada</td><td>Meta-análise com efeito médio e alta heterogeneidade.</td></tr>
+                <tr><td><strong>Aprender</strong></td><td>Base teórica</td><td>Modelo theta–gamma, sem ensaio consistente com este estímulo.</td></tr>
+                <tr><td><strong>Calma</strong></td><td>Evidência limitada</td><td>Theta binaural com baixa certeza.</td></tr>
+                <tr><td><strong>Sono</strong></td><td>Não estabelecido</td><td>Sem evidência de melhora do sono com estímulo aberto.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            <strong>Limite honesto:</strong> acima de ~30 Hz, o modo binatural deixa de ser
+            percebido como batimento. Para 40 Hz, use monaural. O app avisa, mas não bloqueia.
+          </p>
+        </section>
+
+        <section class="card">
           <h2 id="cego">Cego e sham</h2>
           <p>
             Em <strong>Manual</strong>, você escolhe a condição. Em <strong>Cega</strong>, o app
@@ -371,10 +399,11 @@
             <li><strong>Sham silencioso:</strong> remove o offset de Δf e mantém portadora, CFC e ruído.</li>
             <li><strong>Sham destoante:</strong> troca o envelope por 0,2 Hz, fora das bandas-alvo.</li>
             <li>O sorteio é balanceado por participante; o PIN do experimentador protege a revelação.</li>
+            <li>O formulário pergunta o palpite de condição; o script calcula o <strong>índice de Bang</strong>.</li>
           </ul>
           <p class="note">
             <strong>Limite honesto:</strong> sham silencioso é detectável e auto-relato é
-            exploratório. Cegamento reduz viés, não o elimina.
+            exploratório. O índice de Bang é descritivo. Cegamento reduz viés, não o elimina.
           </p>
         </section>
 
@@ -385,7 +414,8 @@
             a sessão e sem os controles do experimentador. Defina um PIN antes de usar.
           </p>
           <ul>
-            <li>O participante vê apenas iniciar/encerrar, tempo e volume.</li>
+            <li>O participante vê iniciar/encerrar, tempo, volume, confirmação de fones e teste L/R.</li>
+            <li>O início fica bloqueado até a confirmação de fones.</li>
             <li>Para sair, é exigido o PIN de experimentador.</li>
             <li>O PIN protege contra acidente, não contra um adversário com acesso ao navegador.</li>
           </ul>
@@ -395,7 +425,7 @@
           <h2 id="dados">Dados e privacidade</h2>
           <ul>
             <li>Tudo fica no <code>localStorage</code> do seu navegador; não há backend nem conta.</li>
-            <li>O CSV exportado tem 29 colunas e inclui a versão do app e o SHA-256 do worklet.</li>
+            <li>O CSV exportado tem 32 colunas e inclui a versão do app, a confirmação de fones, o palpite de condição e o SHA-256 do worklet.</li>
             <li>A telemetria é <strong>opt-in</strong>, desligada por padrão e agregada; sem IDs, horários, notas ou perfis.</li>
             <li>Limpar os dados do site apaga o histórico. Exporte antes.</li>
           </ul>
@@ -429,7 +459,7 @@
       </main>
 
       <footer>
-        <span>NeuroSound · aTIS v1.1 · protótipo de pesquisa · sem claims clínicos</span>
+        <span>NeuroSound · aTIS v1.2 · protótipo de pesquisa · sem claims clínicos</span>
         <span class="foot-links">
           <a href="./">Voltar ao app</a>
           <a

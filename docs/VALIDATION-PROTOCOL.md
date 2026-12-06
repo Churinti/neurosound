@@ -36,6 +36,15 @@ excluindo efeitos maiores que d = 0,2. Nesse caso, o protocolo morre — não se
 - **Ordem:** contrabalanceada por quadrado latino (6 ordens).
 - **Intervalo entre sessões:** ≥ 24 h, mesmo horário do dia (± 1 h).
 - **Duração da estimulação:** 20 min por sessão.
+- **Fones:** confirmados e testados L/R em **cada** sessão; o app grava
+  `headphones = true` somente depois da confirmação. Sessão sem confirmação não entra
+  na análise principal.
+
+> **Exposição prévia:** a meta-análise de Garcia-Argibay et al. (2019) sugere que
+> expor o participante **antes** da tarefa (ou antes e durante) produz resultados
+> melhores do que expor apenas durante. Este protocolo mantém 10 min de exposição
+> antes do N-Back e registra o tempo total. Não trate “exposição prévia” como variável
+> livre: decida no pré-registro se ela é fixa ou manipulada.
 
 ### Por que três braços
 
@@ -112,8 +121,28 @@ ou JSON junto com a versão do app e o resultado do diagnóstico (16/16).
 fica no `localStorage`. O participante não deve operar a tela nem olhar o painel de
 análise. Para estudo sério, rode em um dispositivo que ele não controla.
 
-**Checagem de cegamento:** se > 70% dos participantes acertarem a condição, o
-cegamento falhou e o resultado deve ser interpretado com cautela.
+**Checagem de cegamento:** logo após a sessão e **antes** de revelar a condição,
+pergunte “qual condição você acha que recebeu?” (ativa / sham / não sei) e registre no
+formulário de resultado do app (campo `guess`). O script calcula o **índice de Bang**
+por condição:
+
+```text
+BI = (corretos − errados) / respostas
+```
+
+- “não sei” entra no denominador com 0;
+- apenas sessões com `blind=true` entram;
+- `BI = 0` é compatível com cegamento perfeito; `BI = ±1` é o extremo;
+- com n pequeno, o índice é descritivo. Reporte também a proporção de acertos entre
+  quem decidiu.
+
+Se > 70% dos participantes acertarem a condição **e** o BI se afastar de 0, o
+cegamento provavelmente falhou; interprete o efeito com cautela e discuta a
+detectabilidade do sham. Não “conserte” o resultado removendo sessões.
+
+**Fones e batimento:** pergunte também “você ouviu o batimento?” (sim / não / não sei)
+e grave em `beatPerceived`. Em modo binatural, “não” pode indicar fone mono, volume
+baixo ou Δf fora da faixa audível — não é o mesmo que ausência de efeito.
 
 ---
 
@@ -141,8 +170,11 @@ fotossensível, gestação, implante coclear, marca-passo.
 3. **Múltiplas comparações:** Holm–Bonferroni nas secundárias.
 4. **Equivalência:** se o IC de 95% do efeito primário estiver inteiramente dentro
    de ±0,2, declarar equivalência prática (não "ausência de evidência").
-5. **Pré-registro:** OSF, com hipótese, n, tarefas, desfechos e plano de análise
-   congelados antes da coleta.
+5. **Cegamento:** índice de Bang por condição, com IC bootstrap descritivo; reportar
+   acertos, erros e “não sei” separadamente.
+6. **Pré-registro:** OSF, com hipótese, n, tarefas, desfechos e plano de análise
+   congelados antes da coleta. Use [`PREREGISTRATION.md`](PREREGISTRATION.md) como
+   ponto de partida e mapeie o relato para CONSORT-piloto (Eldridge et al., 2016).
 
 **Não fazer:** p-hacking, exclusão de outliers sem critério prévio, troca de
 desfecho primário após ver os dados, "tendência marginal" (p = 0,07 não é efeito).
@@ -166,6 +198,10 @@ desfecho primário após ver os dados, "tendência marginal" (p = 0,07 não é e
   historicamente, treino cognitivo não transfere para *g*.
 - Não distingue mecanismo. Um efeito positivo pode ser arousal, atenção ou
   simplesmente prazer de ouvir o estímulo.
+- Não transforma o app em CLAS. A estimulação é aberta; não há EEG nem alinhamento à
+  fase da oscilação lenta. “Closed-loop” exige hardware e método próprios.
+
+Leituras e limites por estudo: [`REFERENCES.md`](REFERENCES.md).
 
 ---
 
@@ -176,7 +212,11 @@ desfecho primário após ver os dados, "tendência marginal" (p = 0,07 não é e
 - [ ] Condições sham validadas no diagnóstico do app (16/16)
 - [ ] Ordem contrabalanceada gerada
 - [ ] PIN de experimentador definido e modo cego testado
+- [ ] Confirmação de fones e teste L/R incluídos no roteiro de cada sessão
+- [ ] Pergunta de palpite de condição e “ouviu o batimento?” no roteiro
+- [ ] Índice de Bang definido como desfecho de cegamento (descritivo)
 - [ ] Formulário de eventos adversos
+- [ ] Template de [`PREREGISTRATION.md`](PREREGISTRATION.md) preenchido
 - [ ] Pré-registro submetido
 - [ ] Análise escrita antes dos dados
-- [ ] Script de análise testado com dados fictícios
+- [ ] Script de análise testado com dados fictícios, incluindo a saída de Bang

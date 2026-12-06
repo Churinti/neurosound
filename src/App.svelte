@@ -35,7 +35,7 @@
     updateRecord,
     verifyPin,
     type Condition,
-    type Ratings,
+    type SessionOutcome,
     type SessionRecord
   } from './lib/session';
   import { bumpStat } from './lib/profile';
@@ -51,6 +51,9 @@
   let busy = $state(false);
   let stopping = $state(false);
   let error = $state<string | null>(null);
+  // The operator must confirm headphones (and the L/R check) for every new
+  // session. It is stored in the record, not just shown as a hint.
+  let headphonesConfirmed = $state(false);
 
   // Wall-clock timer: a throttled/background tab must not stretch the session.
   let sessionEndsAt = $state(0);
@@ -103,6 +106,10 @@
   // are frozen during any session so the record matches what was played.
   const locked = $derived(blind && playing);
   const structureLocked = $derived(playing || stopping);
+  // Binaural beats are perceptible only up to ~30 Hz. Above that, the same
+  // two tones are heard as roughness, not as a beat, so the UI must not let
+  // the user believe a 40 Hz binaural beat is being delivered.
+  const binauralDeltaUnreliable = $derived(mode === 'binaural' && params.deltaFreq > 30);
   const meterPct = (db: number) => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 
   // Persist the blind preference and participant code across reloads.
@@ -212,15 +219,18 @@
 
   function enterParticipantMode(): void {
     // Participant mode always blinds the session: the condition is drawn and
-    // hidden, and only volume remains adjustable.
+    // hidden, and only volume remains adjustable. The headphone check belongs
+    // to the participant's screen, so it must be redone there.
     blind = true;
     revealed = false;
+    headphonesConfirmed = false;
     participantMode = true;
     tab = 'session';
   }
 
   async function leaveParticipantMode(): Promise<void> {
     if (playing) await stopSession();
+    headphonesConfirmed = false;
     participantMode = false;
   }
 
@@ -250,6 +260,10 @@
 
   async function startSession() {
     if (busy || stopping) return;
+    if (!headphonesConfirmed) {
+      error = 'Confirme o uso de fones de ouvido e o teste dos dois canais antes de iniciar.';
+      return;
+    }
     busy = true;
     error = null;
     let drawn: Condition | null = null;
@@ -303,6 +317,7 @@
         condition,
         sham: effectiveSham,
         blind,
+        headphones: headphonesConfirmed,
         participant: participant.trim(),
         protocolId,
         protocolName: protocol.name,
@@ -314,6 +329,8 @@
         ratings: null,
         accuracyPct: null,
         reactionMs: null,
+        beatPerceived: '',
+        guess: '',
         notes: '',
         appVersion: APP_VERSION,
         // Filled in asynchronously; never blocks the audio start.
@@ -387,6 +404,9 @@
     } finally {
       stopping = false;
       if (blind) sham = 'off';
+      // Headphone confirmation is per session, so a new session cannot inherit
+      // a check the participant did not perform.
+      headphonesConfirmed = false;
     }
   }
 
@@ -413,18 +433,14 @@
     sham = !r.blind || revealed ? r.sham : 'off';
   }
 
-  function saveRatings(
-    id: string,
-    ratings: Ratings,
-    accuracy: number | null,
-    reaction: number | null,
-    notes: string
-  ) {
+  function saveRatings(id: string, outcome: SessionOutcome) {
     const updated = updateRecord(id, {
-      ratings,
-      accuracyPct: accuracy,
-      reactionMs: reaction,
-      notes
+      ratings: outcome.ratings,
+      accuracyPct: outcome.accuracyPct,
+      reactionMs: outcome.reactionMs,
+      beatPerceived: outcome.beatPerceived,
+      guess: outcome.guess,
+      notes: outcome.notes
     });
     records = updated;
     // Refresh the form source so remounting the tab restores the saved values.
@@ -448,6 +464,15 @@
   function setRecords(next: SessionRecord[]) {
     records = next;
     if (lastEnded && !next.some((r) => r.id === lastEnded?.id)) lastEnded = null;
+  }
+
+  async function testChannel(side: 'left' | 'right') {
+    error = null;
+    try {
+      await engine.playChannelCheck(side);
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
   }
 
   async function toggle() {
@@ -475,6 +500,9 @@
     code={currentSession?.id ?? null}
     volume={params.masterGain}
     {error}
+    {headphonesConfirmed}
+    onHeadphones={(value) => (headphonesConfirmed = value)}
+    onTestChannel={testChannel}
     onToggle={toggle}
     onVolume={(value) => (params.masterGain = value)}
     onExit={requestExitParticipantMode}
@@ -642,12 +670,24 @@
             {/each}
           </div>
           <p class="hint" style="margin:12px 0 0">{protocol.rationale}</p>
+          <div class="evidence">
+            <span class="pill">{protocol.evidence.label}</span>
+            <span class="hint" style="margin:0">{protocol.evidence.note}</span>
+          </div>
         </div>
       </section>
 
       <section class="card">
         <div class="transport">
-          <button class="play" class:stop={playing} onclick={toggle} disabled={busy || stopping}>
+          <button
+            class="play"
+            class:stop={playing}
+            onclick={toggle}
+            disabled={busy || stopping || !headphonesConfirmed}
+            title={!headphonesConfirmed
+              ? 'Confirme o uso de fones de ouvido para liberar o início'
+              : undefined}
+          >
             {#if busy}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 12a9 9 0 1 1-6.2-8.6" stroke-linecap="round" />
@@ -679,6 +719,37 @@
               </button>
             {/each}
           </div>
+
+          <div class="prep">
+            <label class="check">
+              <input
+                type="checkbox"
+                bind:checked={headphonesConfirmed}
+                disabled={playing || stopping}
+              />
+              <span>Estou usando fones de ouvido e confirmei o som nos dois lados.</span>
+            </label>
+            <div class="session-actions" style="margin-top:8px">
+              <button
+                class="btn"
+                onclick={() => testChannel('left')}
+                disabled={playing || stopping}
+              >
+                Testar esquerda
+              </button>
+              <button
+                class="btn"
+                onclick={() => testChannel('right')}
+                disabled={playing || stopping}
+              >
+                Testar direita
+              </button>
+            </div>
+            <p class="hint" style="margin:8px 0 0">
+              Sem fones, o batimento binatural se cancela acusticamente. O teste toca um tom
+              curto de 440 Hz em um canal e é gravado no registro como confirmação de fones.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -694,6 +765,24 @@
             <button class:on={mode === 'monaural'} onclick={() => (mode = 'monaural')}>Monaural</button>
             <button class:on={mode === 'hybrid'} onclick={() => (mode = 'hybrid')}>Híbrido</button>
           </div>
+
+          {#if binauralDeltaUnreliable}
+            <div class="note warn" role="status" style="margin-top:12px; display:block">
+              <span>
+                <strong>Acima de ~30 Hz o batimento binatural deixa de ser percebido como batimento.</strong>
+                Para 40 Hz, use o modo monaural.
+              </span>
+              <div class="session-actions" style="margin-top:8px">
+                <button
+                  class="btn"
+                  onclick={() => (mode = 'monaural')}
+                  disabled={structureLocked}
+                >
+                  Usar monaural
+                </button>
+              </div>
+            </div>
+          {/if}
 
           <div class="split" style="margin-top:16px">
             <Slider
@@ -889,7 +978,7 @@
         >Buy Me a Coffee</a
       >
       <span class="foot-sep">·</span>
-      aTIS v1.1 · ITD fracionário · CFC θ–γ · limitador por amostra
+      aTIS v1.2 · ITD fracionário · CFC θ–γ · limitador por amostra
     </span>
   </footer>
   </div>

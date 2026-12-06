@@ -54,6 +54,7 @@ function makeRecord(id: string, overrides: Partial<SessionRecord> = {}): Session
     condition: 'active',
     sham: 'off',
     blind: false,
+    headphones: true,
     participant: 'P01',
     protocolId: 'focus',
     protocolName: 'Foco',
@@ -65,8 +66,10 @@ function makeRecord(id: string, overrides: Partial<SessionRecord> = {}): Session
     ratings: { focus: 5, calm: 5, alert: 5 },
     accuracyPct: 80,
     reactionMs: 450,
+    beatPerceived: '',
+    guess: '',
     notes: '',
-    appVersion: '1.1.0',
+    appVersion: '1.2.0',
     dspVersion: 'abc',
     ...overrides
   };
@@ -92,6 +95,23 @@ describe('CSV export', () => {
     const csv = toCsv([makeRecord('NS-B', { params })]);
     expect(csv).toContain(',-0.0007,');
   });
+
+  it('exports the method columns with machine-readable values', () => {
+    const csv = toCsv([
+      makeRecord('NS-M', {
+        headphones: true,
+        beatPerceived: 'yes',
+        guess: 'sham'
+      })
+    ]);
+    const [head, row] = csv.split('\r\n');
+    const columns = head.split(',');
+    const values = Object.fromEntries(columns.map((c, i) => [c, row.split(',')[i]]));
+    expect(columns).toHaveLength(32);
+    expect(values.headphones).toBe('true');
+    expect(values.beatPerceived).toBe('yes');
+    expect(values.guess).toBe('sham');
+  });
 });
 
 describe('import normalisation', () => {
@@ -109,6 +129,9 @@ describe('import normalisation', () => {
     expect(rec.ratings).toBeNull();
     expect(rec.accuracyPct).toBeNull();
     expect(rec.reactionMs).toBeNull();
+    expect(rec.headphones).toBeNull();
+    expect(rec.beatPerceived).toBe('');
+    expect(rec.guess).toBe('');
   });
 
   it('clamps out-of-range parameters and scores', () => {
@@ -122,6 +145,8 @@ describe('import normalisation', () => {
             params: { carrierFreq: 9999, deltaFreq: -10, noiseLevel: 5 },
             accuracyPct: 150,
             reactionMs: -5,
+            beatPerceived: 'maybe',
+            guess: 'active-ish',
             ratings: { focus: 99, calm: 5, alert: 5 }
           }
         ]
@@ -132,6 +157,8 @@ describe('import normalisation', () => {
     expect(rec.params.noiseLevel).toBe(0.3);
     expect(rec.accuracyPct).toBe(100);
     expect(rec.reactionMs).toBeNull();
+    expect(rec.beatPerceived).toBe('');
+    expect(rec.guess).toBe('');
     expect(rec.ratings?.focus).toBe(10);
   });
 

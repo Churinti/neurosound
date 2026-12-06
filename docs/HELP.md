@@ -15,7 +15,7 @@
 > Ele foi escrito para duas pessoas: quem usa o app sozinho e quem conduz um piloto
 > com participantes.
 >
-> **Versão:** 1.1.0 · **Interface:** pt-BR · **Revisão:** 2026-12-03
+> **Versão:** 1.2.0 · **Interface:** pt-BR · **Revisão:** 2026-12-05
 
 **Atalhos:** [O que é](#oque) · [Primeiros passos](#primeiros) · [Protocolos](#protocolos) ·
 [Parâmetros](#parametros) · [Cego e sham](#cego) · [Sessões](#sessoes) ·
@@ -96,13 +96,16 @@ npm run preview
 ### 2.3 Primeira sessão em 5 minutos
 
 1. Coloque o fone e comece com o **volume do sistema baixo**.
-2. Escolha um protocolo (o padrão é **Foco**).
-3. Confira o tempo (o padrão do protocolo é aplicado).
-4. Clique em **Iniciar sessão**.
-5. Ajuste o **Volume** aos poucos; o slider do app vai de 0 a 0,90 (0–90%).
-6. Clique em **Encerrar sessão** ou espere o timer chegar a zero.
-7. Preencha o resultado da última sessão (foco, calma, alerta e, se houver, tarefa).
-8. Exporte o CSV em **Registro de sessões** antes de limpar o navegador.
+2. **Confirme o uso de fones** e use **Testar esquerda/direita** para ouvir um tom curto
+   de 440 Hz em cada lado. O início só é liberado depois da confirmação.
+3. Escolha um protocolo (o padrão é **Foco**).
+4. Confira o tempo (o padrão do protocolo é aplicado).
+5. Clique em **Iniciar sessão**.
+6. Ajuste o **Volume** aos poucos; o slider do app vai de 0 a 0,90 (0–90%).
+7. Clique em **Encerrar sessão** ou espere o timer chegar a zero.
+8. Preencha o resultado da última sessão (foco, calma, alerta, “ouviu o batimento?”,
+   palpite de condição e, se houver, tarefa).
+9. Exporte o CSV em **Registro de sessões** antes de limpar o navegador.
 
 > O botão de play precisa de um gesto do usuário. Se você recarregar a página, o
 > navegador pode suspender o áudio até o próximo clique.
@@ -118,7 +121,7 @@ npm run preview
 | **Campo acústico** | Visualização do envelope; em sessão cega mostra 0,2 Hz para não revelar a condição. |
 | **Análise** | Osciloscópio/medidor de RMS e pico do sinal renderizado. |
 | **Protocolo** | Cinco presets com modo, banda e duração sugerida. |
-| **Transporte** | Iniciar/Encerrar, timer regressivo e duração (10/20/30 min). |
+| **Transporte** | Iniciar/Encerrar, timer regressivo, duração (10/20/30 min), confirmação de fones e teste L/R. |
 | **Parâmetros** | Nove controles ao vivo; travados durante sessão cega. |
 | **Condição experimental** | Manual (ativa/sham) ou Cega (sorteio balanceado). |
 | **Registro de sessões** | Código, condição (oculta), histórico, PIN e exportação. |
@@ -163,13 +166,25 @@ Ela funciona offline e não substitui este documento.
 
 Cinco presets. Os valores são pontos de partida, não recomendações clínicas.
 
-| Protocolo | Banda | Modo | Portadora | Δf | Sessão | Intenção declarada |
-|---|---|---|---|---|---|---|
-| **Foco** | Gamma 40 Hz | Monaural | 220 Hz | 40 Hz | 20 min | Vigília atenta; gating isocrônico a 40 Hz. |
-| **Fluxo** | Alpha 10 Hz | Binatural | 200 Hz | 10 Hz | 20 min | Calma alerta; faixa em que o ITD é mais preciso. |
-| **Aprender** | Theta–Gamma 6/40 | Híbrido | 240 Hz | 40 Hz | 25 min | Acoplamento 6 Hz → 40 Hz. |
-| **Calma** | Theta 6 Hz | Binatural | 180 Hz | 6 Hz | 15 min | Transição para relaxamento. |
-| **Sono** | Delta 2 Hz | Binatural | 150 Hz | 2 Hz | 30 min | Desaceleração antes de dormir; ruído marrom. |
+| Protocolo | Banda | Modo | Portadora | Δf | Sessão | Evidência | Intenção declarada |
+|---|---|---|---|---|---|---|---|
+| **Foco** | Gamma 40 Hz | Monaural | 220 Hz | 40 Hz | 20 min | ASSR estabelecido | Vigília atenta; gating isocrônico a 40 Hz. |
+| **Fluxo** | Alpha 10 Hz | Binatural | 200 Hz | 10 Hz | 20 min | Limitada | Calma alerta; faixa em que o ITD é mais preciso. |
+| **Aprender** | Theta–Gamma 6/40 | Híbrido | 240 Hz | 40 Hz | 25 min | Base teórica | Acoplamento 6 Hz → 40 Hz. |
+| **Calma** | Theta 6 Hz | Binatural | 180 Hz | 6 Hz | 15 min | Limitada | Transição para relaxamento. |
+| **Sono** | Delta 2 Hz | Binatural | 150 Hz | 2 Hz | 30 min | Não estabelecido | Desaceleração antes de dormir; ruído marrom. |
+
+O selo de evidência aparece na interface, abaixo do racional do protocolo. Ele resume o
+que a literatura sustenta para **aquele tipo de estímulo**, não um resultado clínico:
+
+| Selo | Significado |
+|---|---|
+| **ASSR estabelecido** | A resposta auditiva em regime estacionário de 40 Hz é um fenômeno medido; isso **não** implica efeito cognitivo. |
+| **Evidência limitada** | Há estudos, mas com alta heterogeneidade e baixa certeza; não há previsão individual. |
+| **Base teórica** | O preset segue um modelo (theta–gamma), sem ensaio humano consistente com este estímulo. |
+| **Não estabelecido** | Não há evidência de que o estímulo aberto melhore sono; CLAS exige EEG e não é o que o app faz. |
+
+Detalhes, desenho e limites de cada estudo: [`REFERENCES.md`](REFERENCES.md).
 
 O que a literatura permite dizer com honestidade:
 
@@ -189,6 +204,12 @@ resolve diferenças de fase com precisão menor nessa faixa. O preset Foco usa
 **gating monaural** a 40 Hz nos dois ouvidos, que gera um estímulo isocrônico robusto
 sem depender de batimento interaural.
 
+Por isso, no modo **Binatural**, o app mostra um aviso quando Δf passa de 30 Hz e
+oferece o botão **Usar monaural**. O aviso não bloqueia o controle: ele informa que,
+acima dessa faixa, o que você ouve deixa de ser um batimento e passa a ser rugosidade.
+O preset **Foco** já nasce em monaural; o **Aprender** usa o envelope monaural de 40 Hz
+dentro do modo híbrido.
+
 ### 4.2 Duração
 
 Ao escolher um protocolo, a duração sugerida é aplicada (15, 20, 25 ou 30 min). Os
@@ -206,7 +227,7 @@ worklet.
 | Parâmetro | Faixa | O que faz | Cuidado |
 |---|---|---|---|
 | **Portadora** | 60–900 Hz | Frequência do tom base. | Tons muito graves somem em fones pequenos; muito agudos cansam. |
-| **Envelope (Δf)** | 0,5–60 Hz | Taxa do batimento (binatural) ou do gating (monaural). | Acima de ~30 Hz, prefira monaural. |
+| **Envelope (Δf)** | 0,5–60 Hz | Taxa do batimento (binatural) ou do gating (monaural). | Acima de ~30 Hz, o batimento binatural deixa de ser percebido; use monaural. |
 | **Theta** | 0,5–12 Hz | Frequência do envelope lento do CFC. | Só afeta o leito tonal. |
 | **Profundidade (CFC)** | 0–1 | Quanto o theta modula o tom. | 0 desliga o CFC. |
 | **Movimento** | 0–2 Hz | Velocidade do vai-e-vem espacial. | 0 deixa estático. |
@@ -282,14 +303,15 @@ Seja honesto no protocolo:
 
 - **sham silencioso é detectável** (a pessoa percebe que não há batimento);
 - **sham destoante** ainda tem uma modulação lenta perceptível;
-- o app **não** pergunta “você acha que foi ativa ou sham?” e **não** calcula
-  índice de Bang;
+- o app **pergunta** “qual condição você acha que recebeu?” e o script calcula o
+  **índice de Bang**, mas o índice é descritivo: com n pequeno, ele não prova que o
+  cegamento funcionou;
 - o sorteio é balanceado em blocos de 2, mas **não é estratificado por participante**;
 - a fila fica no `localStorage` e pode ser lida por quem abrir o DevTools.
 
-Para um estudo sério, registre o palpite de condição em um formulário separado e
-calcule o índice de cegamento na análise. O cego do app é uma ajuda operacional, não
-uma garantia criptográfica.
+O índice de Bang só mede o que o participante **relata**. Ele não corrige um sham
+detectável nem substitui um desenho melhor (ex.: sham com estímulo ativo em outra
+frequência). O cego do app é uma ajuda operacional, não uma garantia criptográfica.
 
 ---
 
@@ -299,11 +321,16 @@ uma garantia criptográfica.
 
 ### 7.1 O que acontece ao iniciar
 
-1. O app sorteia (ou usa) a condição.
-2. Aplica modo, ruído, sham e parâmetros.
-3. Cria um registro **imediatamente**, mesmo que a sessão seja interrompida.
-4. Gera um código `NS-XXXX` (Crockford base32, sem I/L/O/U).
-5. Inicia o timer e o fade-in.
+1. Confirme os fones e teste os dois canais. Sem essa confirmação, o botão de início
+   fica bloqueado.
+2. O app sorteia (ou usa) a condição.
+3. Aplica modo, ruído, sham e parâmetros.
+4. Cria um registro **imediatamente**, mesmo que a sessão seja interrompida.
+5. Gera um código `NS-XXXX` (Crockford base32, sem I/L/O/U).
+6. Inicia o timer e o fade-in.
+
+A confirmação de fones vale para **uma sessão**. Ao encerrar, ela é zerada, para que a
+próxima sessão não herde um teste que não foi feito.
 
 ### 7.2 Durante
 
@@ -319,9 +346,11 @@ uma garantia criptográfica.
 Cada registro guarda:
 
 - código, participante, início/fim, condição, sham, cego;
+- confirmação de fones (`headphones`);
 - protocolo, modo, ruído e parâmetros (estado final no modo manual; snapshot inicial no cego);
 - duração planejada e decorrida;
 - notas, auto-relato (foco/calma/alerta), acurácia e tempo de reação;
+- “ouviu o batimento?” (`beatPerceived`) e palpite de condição (`guess`);
 - versão do app e o **SHA-256 do worklet** que gerou o estímulo (campo `dspVersion`;
   vazio em registros antigos).
 
@@ -376,7 +405,9 @@ parear as sessões ativa × sham; ele não é enviado a servidor.
 ### 8.2 O que o participante vê
 
 - timer e código da sessão;
-- botão **Iniciar/Encerrar**;
+- caixa **“Estou usando fones de ouvido e o som sai nos dois lados”**;
+- botões **Testar L** e **Testar R** antes do início;
+- botão **Iniciar/Encerrar** (bloqueado até a confirmação de fones);
 - slider de **Volume** (0–90%);
 - aviso de segurança;
 - botão **Sair** (exige PIN).
@@ -404,10 +435,16 @@ Depois de encerrar, o formulário **Resultado da última sessão** aparece:
 | **Alerta** | 0–10 | Auto-relato. |
 | **Acurácia da tarefa** | 0–100% | Digitada manualmente. |
 | **Tempo de reação** | ms | Digitado manualmente. |
+| **Ouviu o batimento?** | Sim / Não / Não sei | Auto-relato; ajuda a separar falha de fone de ausência de efeito. |
+| **Qual condição você acha que recebeu?** | Ativa / Sham / Não sei | Pergunte **antes** de revelar; alimenta o índice de Bang. |
 | **Notas** | texto | Sono, cafeína, intercorrências. |
 
 Clique em **Salvar resultado**. Para editar uma sessão antiga, use **Resultado** na
 lista.
+
+> Pergunte o palpite de condição **antes** de revelar a condição e **antes** de o
+> participante ver qualquer histórico. Se ele já sabe a resposta, o índice de Bang não
+> mede cegamento — mede memória.
 
 > O auto-relato é **exploratório**. Para a hipótese primária, use uma tarefa externa
 > (ex.: N-Back) e registre a acurácia/tempo aqui. O app **não** tem tarefa embutida e
@@ -473,7 +510,7 @@ Em **Registro de sessões**:
 
 | Formato | Conteúdo | Uso |
 |---|---|---|
-| **CSV** | 29 colunas (inclui `dspVersion`), BOM UTF-8, CRLF | Python, R, Excel, planilha. |
+| **CSV** | 32 colunas (inclui `headphones`, `beatPerceived`, `guess` e `dspVersion`), BOM UTF-8, CRLF | Python, R, Excel, planilha. |
 | **JSON** | `sessions.v1` com todos os campos | Backup e reimportação. |
 
 O CSV ordena por `startedAt` crescente. O JSON preserva os registros e permite
@@ -570,11 +607,35 @@ Critérios do veredito:
 - inteiro dentro de ±0,2 → equivalência prática;
 - caso contrário → inconclusivo.
 
-### 12.2 O que o script não faz
+### 12.2 Cegamento (índice de Bang)
+
+Depois da análise principal, o script lê as colunas `blind` e `guess` e imprime um
+resumo por condição:
+
+```text
+Cegamento (indice de Bang):
+  active  BI = +0.00  (n=2; 1 corretos, 1 errados, 0 nao sei)
+  sham    BI = +0.50  (n=2; 1 corretos, 0 errados, 1 nao sei)
+  BI = (corretos - errados) / respostas; 0 = cegamento perfeito; +/-1 = extremo.
+```
+
+Regras:
+
+- só entram sessões com `blind=true`;
+- **correto** = o palpite coincide com a condição verdadeira;
+- **errado** = o palpite aponta para a outra condição;
+- **não sei** entra no denominador com 0 (Bang et al., 2004);
+- sessões sem resposta ficam fora da conta e são contadas como ausentes.
+
+`BI = 0` é compatível com cegamento perfeito; `BI = +1` significa que todos acertaram.
+O índice é **descritivo**: com n pequeno, ele não distingue azar de detecção. Leia junto
+com o número de acertos entre os que decidiram.
+
+### 12.3 O que o script não faz
 
 - não corrige múltiplas comparações;
 - não imputa dados faltantes;
-- não verifica cegamento;
+- não ajusta o efeito pelo índice de cegamento;
 - não substitui pré-registro, poder amostral ou revisão por pares;
 - o `p` é aproximado; com n pequeno, use o IC e trate como piloto.
 
@@ -593,15 +654,19 @@ O protocolo estima **n ≈ 88** para detectar `d_z` = 0,3 com 80% de poder. Abai
 - [ ] Defina a métrica primária (ex.: acurácia em N-Back) **antes** de coletar.
 - [ ] Defina quantas sessões por participante e em que ordem.
 - [ ] Prepare o TCLE e verifique as exigências do CEP/CONEP, se for pesquisa com seres humanos.
+- [ ] Preencha o template de [`PREREGISTRATION.md`](PREREGISTRATION.md) e congele a análise.
 - [ ] Teste o fone, o volume e o navegador.
 - [ ] Rode o diagnóstico e guarde o resultado.
 - [ ] Defina o PIN e teste a saída do modo participante.
+- [ ] Defina como você vai perguntar o palpite de condição **antes** de revelar qualquer coisa.
 
 ### 13.2 Durante
 
 - [ ] Use códigos (`P01`), não nomes.
+- [ ] Confirme fones e teste L/R em **cada** sessão.
 - [ ] Confirme que o modo cego está ligado.
 - [ ] Não comente a condição com o participante.
+- [ ] Pergunte “ouviu o batimento?” e o palpite de condição antes de revelar.
 - [ ] Registre sono, cafeína, horário e intercorrências nas notas.
 - [ ] Encerre se houver desconforto, dor, tontura ou zumbido.
 
@@ -613,6 +678,7 @@ O protocolo estima **n ≈ 88** para detectar `d_z` = 0,3 com 80% de poder. Abai
 - [ ] Rode a análise pareada.
 - [ ] Guarde a versão do app, o resultado do diagnóstico e o `dspVersion` (SHA-256 do
       worklet) junto com os dados.
+- [ ] Rode o índice de Bang e registre-o no relatório, mesmo que seja descritivo.
 
 ---
 
@@ -704,9 +770,10 @@ Detalhes, chaves e base legal: [`PRIVACY.md`](PRIVACY.md).
 ## 18. Limitações conhecidas
 
 - Não é dispositivo médico; não há SPL, audiometria, calibração de fone ou teste de
-  polaridade.
+  polaridade absoluta. O teste L/R confirma roteamento, não polaridade.
 - Não há tarefa cognitiva embutida; acurácia e tempo de reação são digitados.
-- Sham silencioso/destoante não é indistinguível; não há índice de cegamento.
+- Sham silencioso/destoante não é indistinguível. O palpite é registrado e o índice de
+  Bang é calculado, mas continua descritivo: cegamento não é garantido.
 - O sorteio é balanceado em blocos de 2, não estratificado por participante.
 - O `localStorage` é legível por scripts da mesma origem; o PIN não é autenticação
   forte.
@@ -739,12 +806,14 @@ científica ou menção em publicação. Detalhes: [`SUPPORT.md`](SUPPORT.md).
 | [`PRIVACY.md`](PRIVACY.md) | Dados, payload, retenção e LGPD. |
 | [`SUPPORT.md`](SUPPORT.md) | Apoio, configuração da página e limites. |
 | [`VALIDATION-PROTOCOL.md`](VALIDATION-PROTOCOL.md) | Desenho do estudo, poder, tarefas e análise. |
+| [`REFERENCES.md`](REFERENCES.md) | Estudos, desenho, achados e limites. |
+| [`PREREGISTRATION.md`](PREREGISTRATION.md) | Template de pré-registro e mapeamento CONSORT-piloto. |
 | [`DISCOVERY.md`](DISCOVERY.md) | Como não se enganar ao testar. |
 | [`SCOPE.md`](SCOPE.md) | O que está dentro e fora do escopo. |
-| [`DECISIONS.md`](DECISIONS.md) | Correções da v1 → v2, com justificativa. |
+| [`DECISIONS.md`](DECISIONS.md) | Correções da v1 → v2 e a camada de método v1.2. |
 
 ---
 
 <p align="center">
-  <sub>NeuroSound · aTIS v1.0 · protótipo de pesquisa · sem claims clínicos</sub>
+  <sub>NeuroSound · aTIS v1.2 · protótipo de pesquisa · sem claims clínicos</sub>
 </p>

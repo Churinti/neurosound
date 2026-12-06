@@ -36,6 +36,11 @@ Cada registro de sessão novo inclui o campo `dspVersion`, com o SHA-256 do work
 que gerou o áudio. É um identificador do código, não da pessoa, e **não** entra no
 payload de telemetria.
 
+Desde a v1.2, o registro também guarda `headphones` (confirmação de fones),
+`beatPerceived` (“ouviu o batimento?”) e `guess` (palpite de condição). São dados de
+método, ficam no `localStorage` e no CSV/JSON exportado, e **não** entram na
+telemetria.
+
 ---
 
 ## 2. Perfil
@@ -67,7 +72,7 @@ O payload tem o esquema `neurosound.telemetry.v1`:
 ```json
 {
   "schema": "neurosound.telemetry.v1",
-  "appVersion": "1.1.0",
+  "appVersion": "1.2.0",
   "generatedAt": "2026-12-03T18:00:00.000Z",
   "locale": "pt-BR",
   "stats": {
@@ -96,7 +101,9 @@ O payload tem o esquema `neurosound.telemetry.v1`:
 - código da sessão (`NS-XXXX`);
 - datas de início/fim de cada sessão;
 - parâmetros exatos do DSP (portadora, Δf, CFC, ITD, ruído, volume);
-- notas, auto-relato (foco/calma/alerta), acurácia ou tempo de reação.
+- notas, auto-relato (foco/calma/alerta), acurácia ou tempo de reação;
+- confirmação de fones (`headphones`), “ouviu o batimento?” (`beatPerceived`) ou
+  palpite de condição (`guess`).
 
 Não há cookies, fingerprinting, publicidade ou rastreamento entre sites.
 

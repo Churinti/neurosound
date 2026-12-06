@@ -11,7 +11,9 @@
     toCsv,
     toJson,
     verifyPin,
-    type Ratings,
+    type BeatPerception,
+    type ConditionGuess,
+    type SessionOutcome,
     type SessionRecord
   } from '../lib/session';
   import { shortWorkletHash } from '../lib/worklet';
@@ -27,13 +29,7 @@
     locked: boolean;
     onLoad: (record: SessionRecord) => void;
     onEditResult: (record: SessionRecord) => void;
-    onSaveRatings: (
-      id: string,
-      ratings: Ratings,
-      accuracy: number | null,
-      reaction: number | null,
-      notes: string
-    ) => void;
+    onSaveRatings: (id: string, outcome: SessionOutcome) => void;
     onReveal: () => void;
     onHide: () => void;
     onRecordsChange: (records: SessionRecord[]) => void;
@@ -62,6 +58,8 @@
   // not a string. Type it accordingly and validate at save time.
   let accuracy = $state<number | null | undefined>(null);
   let reaction = $state<number | null | undefined>(null);
+  let beatPerceived = $state<BeatPerception>('');
+  let guess = $state<ConditionGuess>('');
   let notes = $state('');
   let saved = $state(false);
   let formError = $state<string | null>(null);
@@ -88,6 +86,8 @@
     alert = rec?.ratings?.alert ?? 5;
     accuracy = rec?.accuracyPct ?? null;
     reaction = rec?.reactionMs ?? null;
+    beatPerceived = rec?.beatPerceived ?? '';
+    guess = rec?.guess ?? '';
     notes = rec?.notes ?? '';
     // A record that already carries outcome data was saved before; show the
     // badge again after the tab is remounted instead of pretending it is new.
@@ -96,6 +96,8 @@
       (rec.ratings !== null ||
         rec.accuracyPct !== null ||
         rec.reactionMs !== null ||
+        rec.beatPerceived !== '' ||
+        rec.guess !== '' ||
         rec.notes.trim() !== '')
     );
     formError = null;
@@ -192,7 +194,14 @@
     }
     const acc = accuracy !== null && accuracy !== undefined ? accuracy : null;
     const rt = reaction !== null && reaction !== undefined ? Math.round(reaction) : null;
-    onSaveRatings(lastEnded.id, { focus, calm, alert }, acc, rt, notes.trim());
+    onSaveRatings(lastEnded.id, {
+      ratings: { focus, calm, alert },
+      accuracyPct: acc,
+      reactionMs: rt,
+      beatPerceived,
+      guess,
+      notes: notes.trim()
+    });
     saved = true;
   }
 
@@ -412,6 +421,35 @@
                 />
               </div>
             </div>
+            <div class="split" style="margin-top:12px">
+              <div class="field">
+                <label class="field-label" for="ns-beat">Você ouviu o batimento?</label>
+                <select
+                  id="ns-beat"
+                  class="input"
+                  bind:value={beatPerceived}
+                  onchange={edited}
+                >
+                  <option value="">Não respondido</option>
+                  <option value="yes">Sim</option>
+                  <option value="no">Não</option>
+                  <option value="unsure">Não sei</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="ns-guess">Qual condição você acha que recebeu?</label>
+                <select id="ns-guess" class="input" bind:value={guess} onchange={edited}>
+                  <option value="">Não respondido</option>
+                  <option value="active">Ativa</option>
+                  <option value="sham">Sham</option>
+                  <option value="unsure">Não sei</option>
+                </select>
+              </div>
+            </div>
+            <p class="hint" style="margin:8px 0 0">
+              Pergunte ao participante antes de revelar a condição. O palpite alimenta o índice de
+              cegamento de Bang no script de análise.
+            </p>
             <div class="field" style="margin-top:12px">
               <label class="field-label" for="ns-notes">Notas</label>
               <textarea

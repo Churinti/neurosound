@@ -12,7 +12,7 @@
 
 **Sintetizador neuroacústico em tempo real para pesquisa:** batimentos binaurais, modulação monaural isocrônica, acoplamento theta–gamma, ITD fracionário, sham, sorteio cego e registro de sessões — com um harness que mede o áudio renderizado por FFT.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.0-5eead4?style=flat-square)](#identidade)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-5eead4?style=flat-square)](#identidade)
 [![Demo](https://img.shields.io/badge/demo-neurosound.singularislabs.com.br-5eead4?style=flat-square)](https://neurosound.singularislabs.com.br/)
 [![Status](https://img.shields.io/badge/status-prot%C3%B3tipo%20de%20pesquisa-fbbf24?style=flat-square)](#ciencia)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178c6?style=flat-square&logo=typescript&logoColor=white)](#stack)
@@ -63,6 +63,7 @@
 - [14. Limitações e roadmap](#limitacoes)
 - [15. Documentação](#documentacao)
 - [16. Aviso científico](#ciencia)
+- [17. Referências](#referencias)
 - [Guia de uso completo (HELP)](docs/HELP.md)
 
 ---
@@ -75,7 +76,7 @@
 |---|---|
 | **Nome real** | NeuroSound (`package.json` → `"name": "neurosound"`) |
 | **Subtítulo** | aTIS — Acoustic Temporal Interference Stimulation |
-| **Versão** | `1.1.0` |
+| **Versão** | `1.2.0` |
 | **Tipo** | Aplicação web (SPA) de página única, local-first |
 | **Idioma da interface** | Português do Brasil (`pt-BR`) |
 | **Status** | Protótipo de pesquisa; não é produto médico nem comercial |
@@ -325,13 +326,16 @@ Usuário
 
 ### 4.2 Protocolos
 
-| ID | Nome | Banda | Modo | Sessão | Racional |
-|---|---|---|---|---|---|
-| `focus` | Foco | Gamma 40 Hz | Monaural | 20 min | 40 Hz isocrônico gera ASSR robusto; binaural acima de ~30 Hz é frágil |
-| `flow` | Fluxo | Alpha 10 Hz | Binaural | 20 min | 10 Hz é onde o complexo olivar resolve fase com precisão |
-| `learn` | Aprender | Theta–Gamma 6/40 | Híbrido | 25 min | Aninha 40 Hz em ciclos de 6 Hz (acoplamento theta–gamma) |
-| `calm` | Calma | Theta 6 Hz | Binaural | 15 min | Portadora de 180 Hz na faixa de máxima sensibilidade a ITD |
-| `sleep` | Sono | Delta 2 Hz | Binaural | 30 min | Portadora baixa (150 Hz) + ruído marrom para reduzir fadiga |
+| ID | Nome | Banda | Modo | Sessão | Evidência | Racional |
+|---|---|---|---|---|---|---|
+| `focus` | Foco | Gamma 40 Hz | Monaural | 20 min | ASSR estabelecido | 40 Hz isocrônico gera ASSR robusto; binaural acima de ~30 Hz é frágil |
+| `flow` | Fluxo | Alpha 10 Hz | Binaural | 20 min | Limitada | 10 Hz é onde o complexo olivar resolve fase com precisão |
+| `learn` | Aprender | Theta–Gamma 6/40 | Híbrido | 25 min | Base teórica | Aninha 40 Hz em ciclos de 6 Hz (modelo theta–gamma) |
+| `calm` | Calma | Theta 6 Hz | Binaural | 15 min | Limitada | Portadora de 180 Hz na faixa de máxima sensibilidade a ITD |
+| `sleep` | Sono | Delta 2 Hz | Binaural | 30 min | Não estabelecido | Portadora baixa (150 Hz) + ruído marrom para reduzir fadiga |
+
+O selo aparece na interface, junto do racional. A nota completa e os DOIs estão em
+[`docs/REFERENCES.md`](docs/REFERENCES.md).
 
 ### 4.3 Modo cego e registro de sessões
 
@@ -340,9 +344,9 @@ Usuário
 - **Condição oculta:** a UI mostra “sessão cega”, não “ativa/sham”.
 - **Controles travados:** protocolo, modo manual/cego, duração e condição ficam congelados enquanto a sessão roda; no modo cego, os parâmetros de DSP também ficam inertes.
 - **PIN de experimentador:** hash SHA-256 no `localStorage`; protege contra revelação/saída acidental, não é segurança forte.
-- **Registro completo:** condição, sham, protocolo, modo, ruído, 9 parâmetros, início/fim/duração, auto-relato, acurácia, TR, notas e o **SHA-256 do worklet** que gerou o estímulo.
+- **Registro completo:** condição, sham, confirmação de fones, protocolo, modo, ruído, 9 parâmetros, início/fim/duração, auto-relato, acurácia, TR, “ouviu o batimento?”, palpite de condição, notas e o **SHA-256 do worklet** que gerou o estímulo.
 - **Parâmetros ao vivo:** no modo manual, o registro guarda o estado final do DSP ao encerrar; no modo cego, guarda o snapshot inicial. O CSV é um retrato, não uma série temporal.
-- **Exportação:** CSV (29 colunas, incluindo `dspVersion`) para análise; JSON para backup/reimportação.
+- **Exportação:** CSV (32 colunas, incluindo `headphones`, `beatPerceived`, `guess` e `dspVersion`) para análise; JSON para backup/reimportação.
 - **Reuso:** botão **Carregar** restaura qualquer configuração; **Resultado** reabre o formulário de desfecho de uma sessão antiga.
 - **Sessões abandonadas:** um registro sem `endedAt` (fechou a aba sem encerrar) permanece no histórico como “interrompida”.
 
@@ -354,6 +358,7 @@ O script `scripts/analyze_sessions.py`:
 - tira a média de cada condição (`active` × `sham`);
 - calcula Δ, IC95% por bootstrap, `d_z` e p aproximado;
 - emite um veredito de equivalência prática (±0,2);
+- calcula o **índice de cegamento de Bang** por condição, usando o palpite registrado;
 - avisa quando n < 20 e quando n < 88 (poder do protocolo).
 
 ### 4.5 Perfil e privacidade
@@ -368,6 +373,7 @@ O script `scripts/analyze_sessions.py`:
 ### 4.6 Modo participante
 
 - Tela cheia e mínima: timer, iniciar/encerrar, volume e código da sessão.
+- **Confirmação de fones + teste L/R** antes de liberar o início; o resultado fica no registro.
 - **Força o modo cego** ao entrar.
 - **Não mostra** condição, parâmetros, análise, histórico ou abas.
 - **Saída exige PIN** de experimentador; se não houver PIN, ele é definido na entrada.
@@ -514,12 +520,12 @@ Executa `svelte-check --tsconfig ./tsconfig.json`. Estado atual: **0 erros, 0 av
 npm test
 ```
 
-Executa `vitest run` sobre os módulos de domínio. Estado atual: **24 testes, 3 arquivos, todos verdes**.
+Executa `vitest run` sobre os módulos de domínio. Estado atual: **25 testes, 3 arquivos, todos verdes**.
 
 | Arquivo | Cobre |
 |---|---|
 | `src/lib/analysis.test.ts` | FFT, espectro, envelope, decimação, correlação e casos-limite (n=0/1, `decimate(x, 0)`, sobreposição vazia) |
-| `src/lib/session.test.ts` | Normalização e limites de importação, alocação cega balanceada, PIN, CSV/JSON |
+| `src/lib/session.test.ts` | Normalização e limites de importação, alocação cega balanceada, PIN, CSV/JSON, colunas de método (`headphones`, `beatPerceived`, `guess`) |
 | `src/lib/profile.test.ts` | Telemetria agregada, opt-in, timeout e payload sem dados pessoais |
 
 Use `npm run test:watch` para o modo interativo durante o desenvolvimento.
@@ -599,7 +605,7 @@ Exemplo de corpo:
 ```json
 {
   "schema": "neurosound.telemetry.v1",
-  "appVersion": "1.1.0",
+  "appVersion": "1.2.0",
   "generatedAt": "2026-12-03T18:00:00.000Z",
   "locale": "pt-BR",
   "stats": {
@@ -668,7 +674,15 @@ python scripts/analyze_sessions.py sessoes.csv --metric reactionMs --lower-is-be
 python scripts/analyze_sessions.py sessoes.csv --metric focus --boot 20000
 ```
 
-O script imprime a tabela por participante, Δ médio, IC95%, `d_z`, p aproximado e um veredito:
+O script imprime a tabela por participante, Δ médio, IC95%, `d_z`, p aproximado e um veredito. Depois, calcula o índice de cegamento de Bang por condição:
+
+```text
+Cegamento (indice de Bang):
+  active  BI = +0.00  (n=2; 1 corretos, 1 errados, 0 nao sei)
+  sham    BI = +0.50  (n=2; 1 corretos, 0 errados, 1 nao sei)
+```
+
+`BI = (corretos − errados) / respostas`; `0` é compatível com cegamento perfeito e `±1` é o extremo. Com n pequeno, trate como descritivo.
 
 | IC95% de `d_z` | Leitura |
 |---|---|
@@ -691,7 +705,7 @@ O app calcula o mesmo SHA-256 em runtime, a partir dos bytes que o navegador car
 
 ## 🤝 11. Contribuição
 
-> **Estado atual:** o repositório git é local (primeiro commit da v1.1) e ainda não tem remote público configurado. O histórico existe, mas não há padrão de commits ou branches consolidado.
+> **Estado atual:** o repositório público é [`github.com/Churinti/neurosound`](https://github.com/Churinti/neurosound), com CI e deploy para GitHub Pages. Contribuições seguem o fluxo de branch + pull request descrito abaixo.
 
 ### Como contribuir
 
@@ -832,16 +846,18 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 | Amostra pequena | n < 20 é piloto; o protocolo estima n ≈ 88 para d_z = 0,3 |
 | Sem backend | Sem sincronização, multiusuário ou backup automático |
 | Sem PWA/background audio | No mobile, o áudio pode parar em segundo plano |
-| Sem verificação de polaridade | O teste “esquerda/direita” não foi implementado |
+| Sem verificação de polaridade | O teste “esquerda/direita” confirma o roteamento, não a polaridade absoluta do fone |
+| Cegamento não é garantido | O palpite é registrado e o índice de Bang é descritivo; sham ainda pode ser detectável |
 
 ### Roadmap plausível
 
 - [ ] PWA instalável + sessão de áudio em background.
 - [ ] Teste de limiar auditivo para estimar ganho do fone.
 - [ ] Terceiro braço (silêncio) no sorteio cego.
-- [ ] Exportação com metadados de estudo (pré-registro, versão do protocolo).
 - [ ] Relatório HTML da análise pareada.
 - [x] Reforço v1.1: git, licença AGPL-3.0, CI, SHA-256 do worklet e testes a 44,1 kHz.
+- [x] Camada de método v1.2: selo de evidência, guardrail de 30 Hz, check de fones,
+      “ouviu o batimento?”, palpite de condição e índice de Bang.
 
 > Itens marcados foram implementados. O restante é intenção, não compromisso.
 
@@ -858,6 +874,8 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Correções da v1 → v2, com cálculo e justificativa |
 | [`docs/DISCOVERY.md`](docs/DISCOVERY.md) | Como descobrir se algo funciona; erros que matam a descoberta |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | Chaves do `localStorage`, payload, retenção, LGPD, controles |
+| [`docs/REFERENCES.md`](docs/REFERENCES.md) | Leituras, desenho, achados e o que cada estudo sustenta (ou não) |
+| [`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md) | Template de pré-registro e mapeamento CONSORT-piloto |
 | [`docs/SCOPE.md`](docs/SCOPE.md) | Dentro/fora de escopo; por que taVNS está fora |
 | [`docs/SUPPORT.md`](docs/SUPPORT.md) | Modelo de apoio, configuração de Pix/Buy Me a Coffee e o que o apoio não compra |
 | [`docs/VALIDATION-PROTOCOL.md`](docs/VALIDATION-PROTOCOL.md) | Desenho do estudo, poder, tarefas, cegamento, análise |
@@ -881,6 +899,18 @@ A metáfora do feixe **não** é cimática (Figuras de Chladni). Padrões de ond
 
 Focalização física por som exigiria ultrassom (tFUS/LIFU, ~250–650 kHz, λ de poucos milímetros) com arrays defasados, correção de aberração craniana e neuronavegação — outra técnica, com outra segurança e outra regulação. O NeuroSound **não faz isso**. O que ele controla é a **imagem espacial percebida** por ITD fracionário (±0,7 ms) e ILD suave (±4,5 dB), além do envelope temporal. O rótulo “direção percebida” na interface reflete essa distinção.
 
+### Método antes de resultado
+
+O app não vende “arrastamento”. Ele registra o que foi entregue e o que o participante
+relatou:
+
+- **selo de evidência por preset**, de “ASSR estabelecido” a “não estabelecido”;
+- **guardrail de 30 Hz**: no modo binatural, Δf acima de ~30 Hz deixa de ser batimento;
+- **confirmação de fones e teste L/R** antes de cada sessão;
+- **“você ouviu o batimento?”** e **palpite de condição** no formulário de resultado;
+- **índice de Bang** calculado pelo script de análise;
+- **template de pré-registro** com hipótese, n, desfecho primário e plano de análise.
+
 O que a literatura permite dizer com honestidade:
 
 - frequências e envelopes podem modular **arousal, atenção e consolidação**;
@@ -892,8 +922,35 @@ O app foi construído para que você possa **testar** hipóteses, não para conf
 
 ---
 
+<a id="referencias"></a>
+
+## 📚 17. Referências
+
+Lista curada para as decisões do app; **não** é uma revisão sistemática. O selo de
+evidência é uma leitura conservadora, não um veredito clínico.
+
+- Oster, G. (1973). Auditory beats in the brain. *Scientific American*, 229(4), 94–102. [doi](https://doi.org/10.1038/scientificamerican1073-94)
+- Schwarz, D. W., & Taylor, P. (2005). Human auditory steady state responses to binaural and monaural beats. *Clinical Neurophysiology*, 116(3), 658–668. [doi](https://doi.org/10.1016/j.clinph.2004.09.014)
+- Garcia-Argibay, M., Santed, M. A., & Reales, J. M. (2019). Efficacy of binaural auditory beats in cognition, anxiety, and pain perception: a meta-analysis. *Psychological Research*, 83(2), 357–372. [doi](https://doi.org/10.1007/s00426-018-1066-8)
+- Ingendoh, R. M., Posny, E. S., & Heine, A. (2023). Binaural beats to entrain the brain? A systematic review. *PLOS ONE*, 18(5), e0286023. [doi](https://doi.org/10.1371/journal.pone.0286023)
+- Fatima, I., et al. (2026). Efficacy of theta binaural beat therapy on pain, cognition and anxiety in adults: a systematic review and meta-analysis of randomized controlled trials. *Explore*. [doi](https://doi.org/10.1016/j.explore.2026.103471)
+- Ngo, H.-V. V., Martinetz, T., Born, J., & Mölle, M. (2013). Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. *Neuron*, 78(3), 545–553. [doi](https://doi.org/10.1016/j.neuron.2013.03.006)
+- Esfahani, M. J., et al. (2023). Closed-loop auditory stimulation of sleep slow oscillations: basic principles and best practices. *Neuroscience & Biobehavioral Reviews*, 153, 105379. [doi](https://doi.org/10.1016/j.neubiorev.2023.105379)
+- Dudysová, D., et al. (2024). Closed-loop auditory stimulation of slow-wave sleep in chronic insomnia: a pilot study. *Journal of Sleep Research*, 33(5), e14179. [doi](https://doi.org/10.1111/jsr.14179)
+- Perrault, A. A., et al. (2025). Closed-loop auditory stimulation (CLAS) does not improve sleep or declarative memory in chronic insomnia [Preprint]. *medRxiv*. [doi](https://doi.org/10.1101/2025.03.04.25321710)
+- Hajós, M., et al. (2024). Safety, tolerability, and efficacy estimate of evoked gamma oscillation in mild to moderate Alzheimer's disease. *Frontiers in Neurology*, 15, 1343588. [doi](https://doi.org/10.3389/fneur.2024.1343588)
+- Lisman, J. E., & Jensen, O. (2013). The theta-gamma neural code. *Neuron*, 77(6), 1002–1016. [doi](https://doi.org/10.1016/j.neuron.2013.03.007)
+- Bang, H., Ni, L., & Davis, C. E. (2004). Assessment of blinding in clinical trials. *Controlled Clinical Trials*, 25(2), 143–156. [doi](https://doi.org/10.1016/j.cct.2003.10.016)
+- Eldridge, S. M., et al. (2016). CONSORT 2010 statement: extension to randomised pilot and feasibility trials. *BMJ*, 355, i5239. [doi](https://doi.org/10.1136/bmj.i5239)
+- Grossman, N., et al. (2017). Noninvasive deep brain stimulation via temporally interfering electric fields. *Cell*, 169(6), 1029–1041.e16. [doi](https://doi.org/10.1016/j.cell.2017.05.024)
+
+A tabela completa, com desenho, achado e limite de cada estudo, está em
+[`docs/REFERENCES.md`](docs/REFERENCES.md).
+
+---
+
 <p align="center">
-  <sub>NeuroSound · aTIS v1.1 · protótipo de pesquisa · sem claims clínicos</sub>
+  <sub>NeuroSound · aTIS v1.2 · protótipo de pesquisa · sem claims clínicos</sub>
   <br />
   <sub><a href="docs/SUPPORT.md">Apoiar o projeto</a></sub>
 </p>

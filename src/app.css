@@ -391,6 +391,40 @@ a {
   letter-spacing: 0.04em;
 }
 
+/* ------------------------------------------------------- evidence + prep */
+
+.evidence {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.evidence .pill {
+  flex: 0 0 auto;
+}
+
+.prep {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.check input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
 /* ----------------------------------------------------------------- slider */
 
 .controls {
@@ -1312,6 +1346,36 @@ textarea.input {
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+.participant-prep {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: min(420px, 100%);
+  margin-top: 12px;
+}
+
+.participant-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+  text-align: left;
+}
+
+.participant-check input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.participant-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .participant-play {

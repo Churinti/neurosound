@@ -9,6 +9,10 @@ import type { ShamKind } from './engine';
 import { writable } from 'svelte/store';
 
 export type Condition = 'active' | 'sham';
+/** Self-report asked after the session. Empty means "not answered". */
+export type BeatPerception = 'yes' | 'no' | 'unsure' | '';
+/** Post-session guess used for the Bang blinding index. Empty means "not answered". */
+export type ConditionGuess = 'active' | 'sham' | 'unsure' | '';
 
 export interface Ratings {
   focus: number;
@@ -25,6 +29,8 @@ export interface SessionRecord {
   condition: Condition;
   sham: ShamKind;
   blind: boolean;
+  /** Confirmed by the operator before the session; null for legacy records. */
+  headphones: boolean | null;
   participant: string;
   protocolId: string;
   protocolName: string;
@@ -36,13 +42,24 @@ export interface SessionRecord {
   ratings: Ratings | null;
   accuracyPct: number | null;
   reactionMs: number | null;
+  beatPerceived: BeatPerception;
+  guess: ConditionGuess;
   notes: string;
   appVersion: string;
   /** SHA-256 of the worklet bytes that produced the stimulus. Empty for legacy records. */
   dspVersion: string;
 }
 
-export const APP_VERSION = '1.1.0';
+export interface SessionOutcome {
+  ratings: Ratings;
+  accuracyPct: number | null;
+  reactionMs: number | null;
+  beatPerceived: BeatPerception;
+  guess: ConditionGuess;
+  notes: string;
+}
+
+export const APP_VERSION = '1.2.0';
 
 const RECORDS_KEY = 'neurosound.sessions.v1';
 const ALLOC_KEY = 'neurosound.alloc.v1';
@@ -71,6 +88,7 @@ const BASE_COLUMNS = [
   'condition',
   'sham',
   'blind',
+  'headphones',
   'protocolId',
   'protocolName',
   'mode',
@@ -80,7 +98,14 @@ const BASE_COLUMNS = [
 ];
 
 const RATING_COLUMNS = ['focus', 'calm', 'alert'];
-const TAIL_COLUMNS = ['accuracyPct', 'reactionMs', 'notes', 'dspVersion'];
+const TAIL_COLUMNS = [
+  'accuracyPct',
+  'reactionMs',
+  'beatPerceived',
+  'guess',
+  'notes',
+  'dspVersion'
+];
 
 /* -------------------------------------------------------------- storage */
 
@@ -175,6 +200,7 @@ function normalizeRecord(input: SessionRecord): SessionRecord {
     condition: r.condition === 'sham' ? 'sham' : 'active',
     sham,
     blind: r.blind === true,
+    headphones: typeof r.headphones === 'boolean' ? r.headphones : null,
     participant: typeof r.participant === 'string' ? r.participant : '',
     protocolId:
       typeof r.protocolId === 'string' && r.protocolId ? r.protocolId : 'focus',
@@ -190,6 +216,12 @@ function normalizeRecord(input: SessionRecord): SessionRecord {
       ? Math.min(100, Math.max(0, accuracy))
       : null,
     reactionMs: Number.isFinite(reaction) && reaction >= 0 ? reaction : null,
+    beatPerceived:
+      r.beatPerceived === 'yes' || r.beatPerceived === 'no' || r.beatPerceived === 'unsure'
+        ? r.beatPerceived
+        : '',
+    guess:
+      r.guess === 'active' || r.guess === 'sham' || r.guess === 'unsure' ? r.guess : '',
     notes: typeof r.notes === 'string' ? r.notes : '',
     appVersion: typeof r.appVersion === 'string' ? r.appVersion : '',
     dspVersion: typeof r.dspVersion === 'string' ? r.dspVersion : ''
