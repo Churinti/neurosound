@@ -41,6 +41,11 @@ Desde a v1.2, o registro também guarda `headphones` (confirmação de fones),
 método, ficam no `localStorage` e no CSV/JSON exportado, e **não** entram na
 telemetria.
 
+Desde a v1.3, os relatórios `.md` são gerados **no navegador** e baixados como arquivo.
+Nenhum relatório é enviado a servidor. A recuperação de sessão órfã apenas fecha o
+registro local e adiciona a nota `[sessão interrompida]`; o descarte remove o registro
+do `localStorage` depois de confirmação.
+
 ---
 
 ## 2. Perfil
@@ -72,7 +77,7 @@ O payload tem o esquema `neurosound.telemetry.v1`:
 ```json
 {
   "schema": "neurosound.telemetry.v1",
-  "appVersion": "1.2.0",
+  "appVersion": "1.3.0",
   "generatedAt": "2026-12-03T18:00:00.000Z",
   "locale": "pt-BR",
   "stats": {

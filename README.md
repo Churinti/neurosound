@@ -12,7 +12,7 @@
 
 **Sintetizador neuroacústico em tempo real para pesquisa:** batimentos binaurais, modulação monaural isocrônica, acoplamento theta–gamma, ITD fracionário, sham, sorteio cego e registro de sessões — com um harness que mede o áudio renderizado por FFT.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-5eead4?style=flat-square)](#identidade)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.0-5eead4?style=flat-square)](#identidade)
 [![Demo](https://img.shields.io/badge/demo-neurosound.singularislabs.com.br-5eead4?style=flat-square)](https://neurosound.singularislabs.com.br/)
 [![Status](https://img.shields.io/badge/status-prot%C3%B3tipo%20de%20pesquisa-fbbf24?style=flat-square)](#ciencia)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178c6?style=flat-square&logo=typescript&logoColor=white)](#stack)
@@ -76,7 +76,7 @@
 |---|---|
 | **Nome real** | NeuroSound (`package.json` → `"name": "neurosound"`) |
 | **Subtítulo** | aTIS — Acoustic Temporal Interference Stimulation |
-| **Versão** | `1.2.0` |
+| **Versão** | `1.3.0` |
 | **Tipo** | Aplicação web (SPA) de página única, local-first |
 | **Idioma da interface** | Português do Brasil (`pt-BR`) |
 | **Status** | Protótipo de pesquisa; não é produto médico nem comercial |
@@ -520,17 +520,27 @@ Executa `svelte-check --tsconfig ./tsconfig.json`. Estado atual: **0 erros, 0 av
 npm test
 ```
 
-Executa `vitest run` sobre os módulos de domínio. Estado atual: **25 testes, 3 arquivos, todos verdes**.
+Executa `vitest run` sobre os módulos de domínio. Estado atual: **35 testes, 4 arquivos, todos verdes**.
 
 | Arquivo | Cobre |
 |---|---|
 | `src/lib/analysis.test.ts` | FFT, espectro, envelope, decimação, correlação e casos-limite (n=0/1, `decimate(x, 0)`, sobreposição vazia) |
-| `src/lib/session.test.ts` | Normalização e limites de importação, alocação cega balanceada, PIN, CSV/JSON, colunas de método (`headphones`, `beatPerceived`, `guess`) |
+| `src/lib/session.test.ts` | Normalização e limites de importação, alocação cega balanceada, PIN, CSV/JSON, colunas de método (`headphones`, `beatPerceived`, `guess`), recuperação de sessão órfã e remoção de registro |
 | `src/lib/profile.test.ts` | Telemetria agregada, opt-in, timeout e payload sem dados pessoais |
+| `src/lib/report.test.ts` | Relatório por sessão (condição oculta enquanto selada), relatório do estudo e índice de Bang descritivo |
 
 Use `npm run test:watch` para o modo interativo durante o desenvolvimento.
 
-### 8.3 Build
+### 8.3 Testes ponta a ponta (E2E)
+
+```bash
+npx playwright install chromium   # uma vez
+npm run test:e2e
+```
+
+O Playwright roda contra o build de produção servido por `vite preview` e cobre o gate de fones, o guardrail de 30 Hz, o ciclo de sessão, o fluxo pós-sessão cego, a recuperação de órfã, o relatório do estudo e o modo participante. Estado atual: **6 testes, todos verdes**. Use `npm run test:e2e:ui` para o modo interativo.
+
+### 8.4 Build
 
 ```bash
 npm run build
@@ -538,7 +548,7 @@ npm run build
 
 Valida a compilação de produção. Estado atual: build conclui com sucesso.
 
-### 8.4 Diagnóstico de áudio no app
+### 8.5 Diagnóstico de áudio no app
 
 Abra o app, role até **Diagnóstico do sinal** e clique em **Executar**. Os 16 testes renderizam o worklet real em `OfflineAudioContext` a **48 kHz e 44,1 kHz** e medem o resultado:
 
@@ -561,7 +571,7 @@ Abra o app, role até **Diagnóstico do sinal** e clique em **Executar**. Os 16 
 | 15 | `beat-mono-44k` | Batimento monaural a 44,1 kHz | Δf ± 0,4 Hz |
 | 16 | `itd-44k` | ITD fracionário a 44,1 kHz | lag esperado ± 2 amostras, corr > 0,9 |
 
-### 8.5 Teste manual da análise
+### 8.6 Teste manual da análise
 
 O script foi validado com CSV sintético e com CSV exportado pelo app. Exemplo:
 
@@ -569,12 +579,12 @@ O script foi validado com CSV sintético e com CSV exportado pelo app. Exemplo:
 python scripts/analyze_sessions.py sessoes.csv --metric accuracyPct --boot 2000
 ```
 
-### 8.6 O que não existe
+### 8.7 O que não existe
 
-- Não há Playwright, Cypress ou teste E2E automatizado.
 - Não há relatório de cobertura.
 - O diagnóstico de áudio é executado sob demanda no navegador, não no `npm run build`.
-- O CI cobre tipos, testes unitários, build e o script Python; ele **não** renderiza áudio em headless.
+- Os testes E2E usam `--mute-audio` e não medem o áudio renderizado; essa verificação continua sendo o diagnóstico de 16 testes.
+- O CI cobre tipos, testes unitários, build, E2E e o script Python.
 
 O workflow está em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e roda em `push` para `main`, pull requests e execução manual.
 
@@ -605,7 +615,7 @@ Exemplo de corpo:
 ```json
 {
   "schema": "neurosound.telemetry.v1",
-  "appVersion": "1.2.0",
+  "appVersion": "1.3.0",
   "generatedAt": "2026-12-03T18:00:00.000Z",
   "locale": "pt-BR",
   "stats": {
@@ -858,8 +868,12 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 - [x] Reforço v1.1: git, licença AGPL-3.0, CI, SHA-256 do worklet e testes a 44,1 kHz.
 - [x] Camada de método v1.2: selo de evidência, guardrail de 30 Hz, check de fones,
       “ouviu o batimento?”, palpite de condição e índice de Bang.
+- [x] Camada de engenharia v1.3: E2E com Playwright, fluxo guiado pós-sessão,
+      recuperação de órfã, relatório local `.md`, Wake Lock e pacote de citação.
 
-> Itens marcados foram implementados. O restante é intenção, não compromisso.
+> Itens marcados foram implementados. O restante é intenção, não compromisso. O plano
+> detalhado, com prioridades e critérios de conclusão, está em
+> [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
@@ -870,6 +884,12 @@ Qualquer cobrança real é um projeto separado — não uma chave escondida na U
 | Documento | Conteúdo |
 |---|---|
 | [`LICENSE`](LICENSE) | Texto completo da AGPL-3.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | O que mudou em cada versão, incluindo o que **não** mudou |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Como contribuir, política de evidência e checklist de PR |
+| [`SECURITY.md`](SECURITY.md) | Como reportar vulnerabilidades e o que está fora de escopo |
+| [`CITATION.cff`](CITATION.cff) | Metadados de citação no formato Citation File Format |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Plano priorizado (P0–P3) e critérios de conclusão |
+| [`docs/RELEASING.md`](docs/RELEASING.md) | Tag, GitHub Release e emissão de DOI no Zenodo |
 | [`docs/HELP.md`](docs/HELP.md) | Guia de uso: controles, protocolos, modo participante, dados e análise |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Correções da v1 → v2, com cálculo e justificativa |
 | [`docs/DISCOVERY.md`](docs/DISCOVERY.md) | Como descobrir se algo funciona; erros que matam a descoberta |
@@ -950,7 +970,7 @@ A tabela completa, com desenho, achado e limite de cada estudo, está em
 ---
 
 <p align="center">
-  <sub>NeuroSound · aTIS v1.2 · protótipo de pesquisa · sem claims clínicos</sub>
+  <sub>NeuroSound · aTIS v1.3 · protótipo de pesquisa · sem claims clínicos</sub>
   <br />
   <sub><a href="docs/SUPPORT.md">Apoiar o projeto</a></sub>
 </p>

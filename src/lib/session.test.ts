@@ -8,6 +8,8 @@ import {
   mergeRecords,
   nextCondition,
   parseImport,
+  recoverInterrupted,
+  removeRecord,
   resetAllocation,
   returnCondition,
   setPin,
@@ -203,6 +205,51 @@ describe('storage fallback', () => {
     const merged = mergeRecords([makeRecord('NS-A', { notes: 'novo' }), makeRecord('NS-B')]);
     expect(merged).toHaveLength(2);
     expect(merged.find((r) => r.id === 'NS-A')?.notes).toBe('novo');
+  });
+
+  it('recovers an interrupted session without inventing a longer duration', () => {
+    appendRecord(
+      makeRecord('NS-ORPHAN', {
+        endedAt: '',
+        elapsedSec: 0,
+        plannedMinutes: 20,
+        startedAt: '2026-01-01T00:00:00.000Z',
+        notes: 'sono curto'
+      })
+    );
+    const now = new Date('2026-01-03T00:00:00.000Z');
+    const [rec] = recoverInterrupted('NS-ORPHAN', now);
+    expect(rec.endedAt).toBe(now.toISOString());
+    expect(rec.elapsedSec).toBe(20 * 60);
+    expect(rec.notes).toContain('sono curto');
+    expect(rec.notes).toContain('[sessão interrompida]');
+  });
+
+  it('uses the wall-clock duration when it is shorter than planned', () => {
+    appendRecord(
+      makeRecord('NS-SHORT', {
+        endedAt: '',
+        elapsedSec: 0,
+        plannedMinutes: 20,
+        startedAt: '2026-01-01T00:00:00.000Z'
+      })
+    );
+    const [rec] = recoverInterrupted('NS-SHORT', new Date('2026-01-01T00:10:00.000Z'));
+    expect(rec.elapsedSec).toBe(600);
+  });
+
+  it('does not touch a session that already ended', () => {
+    appendRecord(makeRecord('NS-DONE'));
+    const [rec] = recoverInterrupted('NS-DONE', new Date('2026-02-01T00:00:00.000Z'));
+    expect(rec.endedAt).toBe('2026-01-01T00:20:00.000Z');
+  });
+
+  it('removes only the requested record', () => {
+    appendRecord(makeRecord('NS-A'));
+    appendRecord(makeRecord('NS-B'));
+    const left = removeRecord('NS-A');
+    expect(left.map((r) => r.id)).toEqual(['NS-B']);
+    expect(loadRecords().map((r) => r.id)).toEqual(['NS-B']);
   });
 });
 

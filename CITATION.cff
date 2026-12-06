@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "Se você usar o NeuroSound em pesquisa, cite a versão exata e o hash do worklet registrado na sessão."
+title: "NeuroSound — aTIS: sintetizador neuroacústico para pesquisa"
+abstract: >-
+  Protótipo de pesquisa em estimulação acústica: batimentos binaurais, modulação
+  monaural isocrônica, acoplamento theta–gamma, ITD fracionário, sham, sorteio cego
+  e registro de sessões. Inclui um harness que mede o áudio renderizado por FFT.
+  Não é dispositivo médico e não faz claims clínicos.
+type: software
+license: AGPL-3.0-or-later
+version: "1.3.0"
+date-released: "2026-12-06"
+repository-code: "https://github.com/Churinti/neurosound"
+url: "https://neurosound.singularislabs.com.br/"
+keywords:
+  - binaural beats
+  - acoustic stimulation
+  - auditory steady-state response
+  - open science
+  - web audio
+  - research software
+authors:
+  - family-names: "Gonçalves"
+    given-names: "Paul"
+    affiliation: "Singularis Labs"
+  - name: "NeuroSound contributors"
+references:
+  - type: generic
+    title: "Documentação e método do NeuroSound"
+    url: "https://github.com/Churinti/neurosound/blob/main/docs/REFERENCES.md"

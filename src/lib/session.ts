@@ -59,7 +59,7 @@ export interface SessionOutcome {
   notes: string;
 }
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 const RECORDS_KEY = 'neurosound.sessions.v1';
 const ALLOC_KEY = 'neurosound.alloc.v1';
@@ -297,6 +297,39 @@ export function clearRecords(): void {
   } catch (error) {
     setStorageState(false, error);
   }
+}
+
+export function removeRecord(id: string): SessionRecord[] {
+  const all = loadRecords().filter((r) => r.id !== id);
+  persist(all);
+  return all;
+}
+
+/**
+ * Close a session that never reached `stopSession` (tab closed, crash, power
+ * loss). The original start time is preserved, the duration is capped at the
+ * planned length, and the record is marked as interrupted instead of pretending
+ * the participant completed the protocol.
+ */
+export function recoverInterrupted(id: string, now: Date = new Date()): SessionRecord[] {
+  const rec = loadRecords().find((r) => r.id === id);
+  if (!rec || rec.endedAt) return loadRecords();
+
+  const startedMs = Date.parse(rec.startedAt);
+  const wallSec = Number.isFinite(startedMs)
+    ? Math.max(0, Math.round((now.getTime() - startedMs) / 1000))
+    : 0;
+  const elapsedSec = Math.min(rec.plannedMinutes * 60, wallSec);
+  const marker = '[sessão interrompida]';
+  const notes = rec.notes.includes(marker)
+    ? rec.notes
+    : `${rec.notes ? `${rec.notes} ` : ''}${marker} finalizada em ${now.toISOString()}`;
+
+  return updateRecord(id, {
+    endedAt: now.toISOString(),
+    elapsedSec,
+    notes: notes.trim()
+  });
 }
 
 export function mergeRecords(incoming: SessionRecord[]): SessionRecord[] {

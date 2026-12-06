@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 // GitHub Pages serves the project at the custom domain root
@@ -15,5 +15,10 @@ export default defineConfig({
   },
   build: {
     target: 'es2022'
+  },
+  test: {
+    // Playwright specs live in e2e/ and are run by `npm run test:e2e`.
+    include: ['src/**/*.test.ts'],
+    exclude: ['e2e/**', 'node_modules/**']
   }
 });

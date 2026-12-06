@@ -68,11 +68,11 @@ export const PROTOCOLS: Protocol[] = [
     band: 'Gamma 40 Hz',
     tagline: 'Vigília atenta e processamento rápido',
     rationale:
-      '40 Hz é entregue em modo monaural isocrônico. Batimentos binaurais acima de ~30 Hz são pouco confiáveis; o gating monaural gera um ASSR de 40 Hz robusto nos dois hemisférios.',
+      '40 Hz é entregue em modo monaural isocrônico. Batimentos binaurais acima de ~30 Hz são pouco confiáveis; o gating monaural gera um ASSR de 40 Hz mensurável nos dois hemisférios.',
     evidence: {
       level: 'mechanism',
       label: 'ASSR estabelecido',
-      note: '40 Hz monaural evoca resposta auditiva em regime estacionário; efeito cognitivo não estabelecido (Schwarz & Taylor, 2005; Ingendoh et al., 2023).'
+      note: '40 Hz monaural evoca ASSR; o estudo de referência usou portadora de ~400 Hz, e aqui o padrão é 220 Hz (ajustável). Efeito cognitivo não estabelecido (Schwarz & Taylor, 2005; Ingendoh et al., 2023).'
     },
     accent: '#5eead4',
     mode: 'monaural',

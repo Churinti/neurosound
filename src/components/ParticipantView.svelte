@@ -42,7 +42,7 @@
       <span class="dot" class:live={playing}></span>
       NeuroSound · sessão
     </div>
-    <button class="btn ghost" onclick={onExit}>
+    <button class="btn ghost" onclick={onExit} data-testid="participant-exit">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <rect x="4" y="10" width="16" height="10" rx="2" />
         <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round" />
@@ -69,6 +69,7 @@
           checked={headphonesConfirmed}
           disabled={playing || busy}
           onchange={(event) => onHeadphones((event.currentTarget as HTMLInputElement).checked)}
+          data-testid="participant-check"
         />
         <span>Estou usando fones de ouvido e o som sai nos dois lados.</span>
       </label>
@@ -89,6 +90,7 @@
       class:stop={playing}
       onclick={onToggle}
       disabled={busy || !headphonesConfirmed}
+      data-testid="participant-transport"
     >
       {#if busy}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

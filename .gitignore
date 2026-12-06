@@ -14,6 +14,9 @@ Thumbs.db
 # TypeScript / test artifacts.
 *.tsbuildinfo
 coverage/
+test-results/
+playwright-report/
+blob-report/
 
 # Python artifacts from scripts/.
 __pycache__/

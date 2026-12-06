@@ -114,6 +114,7 @@
             bind:this={firstInput}
             bind:value={code}
             aria-describedby={error ? 'participant-dialog-error' : undefined}
+            data-testid="participant-code"
           />
         </div>
 
@@ -122,7 +123,9 @@
         {/if}
 
         <div class="modal-actions">
-          <button class="btn primary" type="submit">Continuar</button>
+          <button class="btn primary" type="submit" data-testid="participant-code-submit">
+            Continuar
+          </button>
           <button class="btn" type="button" onclick={generate}>Gerar código</button>
           <button class="btn" type="button" onclick={onCancel}>Cancelar</button>
         </div>

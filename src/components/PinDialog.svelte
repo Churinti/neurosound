@@ -128,6 +128,7 @@
           bind:this={firstInput}
           bind:value={pin}
           aria-describedby={error ? 'pin-dialog-error' : undefined}
+          data-testid="pin-input"
         />
       </div>
 
@@ -142,6 +143,7 @@
             autocomplete="off"
             placeholder="Repita o PIN"
             bind:value={confirmPin}
+            data-testid="pin-confirm"
           />
         </div>
       {/if}
@@ -151,7 +153,7 @@
       {/if}
 
       <div class="modal-actions">
-        <button class="btn primary" type="submit" disabled={busy}>
+        <button class="btn primary" type="submit" disabled={busy} data-testid="pin-submit">
           {busy ? 'Verificando…' : submitLabel}
         </button>
         <button class="btn" type="button" onclick={onCancel} disabled={busy}>Cancelar</button>

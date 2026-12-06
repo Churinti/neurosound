@@ -1,0 +1,69 @@
+name: Bug
+description: Algo não funciona como deveria.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar. **Não inclua dados de participantes reais.**
+        Para vulnerabilidades, use o Security Advisory (ver SECURITY.md), não esta issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: Descreva o comportamento observado e o esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abra ...
+        2. Clique em ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do app
+      description: Aparece no Perfil e no rodapé (ex.: v1.3.0).
+    validations:
+      required: true
+  - type: input
+    id: dsp
+    attributes:
+      label: dspVersion (se disponível)
+      description: SHA-256 do worklet, no registro da sessão ou no diagnóstico.
+  - type: input
+    id: env
+    attributes:
+      label: Navegador e sistema
+      placeholder: Chrome 131 / Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: diagnostic
+    attributes:
+      label: Resultado do diagnóstico
+      options:
+        - 16/16
+        - Falhou (descreva abaixo)
+        - Não executei
+  - type: textarea
+    id: console
+    attributes:
+      label: Erros do console
+      description: Cole apenas o texto; remova qualquer dado pessoal.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmações
+      options:
+        - label: Não incluí dados de participantes reais.
+          required: true
+        - label: Entendo que o projeto não é dispositivo médico e não dá orientação clínica.
+          required: true

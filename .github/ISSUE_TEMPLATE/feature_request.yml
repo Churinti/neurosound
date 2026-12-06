@@ -1,0 +1,55 @@
+name: Proposta
+description: Ideia de melhoria, método ou documentação.
+title: "[proposta] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de propor, veja `docs/ROADMAP.md`, `docs/SCOPE.md` e `docs/DECISIONS.md`.
+        Mudanças de DSP, de schema do CSV ou do protocolo precisam de justificativa.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: Que problema real a proposta resolve? Evite “seria legal”.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+      description: O que mudaria, onde e como verificar.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Áudio / DSP
+        - Método / análise
+        - Interface / acessibilidade
+        - Dados / privacidade
+        - Documentação
+        - Build / CI
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidência ou referência
+      description: Se a proposta toca em claim científico, cite o estudo e o que ele mediu.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmações
+      options:
+        - label: A proposta não introduz claim clínico.
+          required: true
+        - label: Li o escopo e o roadmap.
+          required: true

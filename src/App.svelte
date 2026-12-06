@@ -28,6 +28,8 @@
     loadRecords,
     newCode,
     nextCondition,
+    recoverInterrupted,
+    removeRecord,
     returnCondition,
     saveBlind,
     saveParticipant,
@@ -87,6 +89,38 @@
   let analyser = $state<AnalyserNode | null>(null);
   let sampleRate = $state(0);
 
+  // Keep the screen awake during a session when the browser supports it. The
+  // lock is best-effort: iOS may ignore it and background audio can still stop.
+  type ScreenWakeLock = {
+    request: (type: 'screen') => Promise<WakeLockSentinel>;
+  };
+  let wakeLock: WakeLockSentinel | null = null;
+
+  async function acquireWakeLock(): Promise<void> {
+    if (wakeLock || typeof navigator === 'undefined') return;
+    const api = (navigator as Navigator & { wakeLock?: ScreenWakeLock }).wakeLock;
+    if (!api) return;
+    try {
+      const lock = await api.request('screen');
+      wakeLock = lock;
+      lock.addEventListener('release', () => {
+        if (wakeLock === lock) wakeLock = null;
+      });
+    } catch {
+      wakeLock = null;
+    }
+  }
+
+  async function releaseWakeLock(): Promise<void> {
+    const lock = wakeLock;
+    wakeLock = null;
+    try {
+      await lock?.release();
+    } catch {
+      /* best effort */
+    }
+  }
+
   const protocol = $derived(findProtocol(protocolId));
   const accent = $derived(protocol.accent);
   const modeLabel = $derived(
@@ -131,6 +165,20 @@
     engine.setNoiseType(n);
     engine.setSham(s);
     engine.applyParams(snapshot, 0.12);
+  });
+
+  // Wake Lock lifecycle: acquired while a session runs, released when it ends.
+  $effect(() => {
+    if (!playing) return;
+    void acquireWakeLock();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void acquireWakeLock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      void releaseWakeLock();
+    };
   });
 
   // Meter polling (20 Hz is plenty for a VU meter).
@@ -338,6 +386,9 @@
       };
       currentSession = rec;
       lastEnded = null;
+      // A new session starts sealed: revealing a previous condition must not
+      // leak into the next one.
+      revealed = false;
       // Persist at start too: an interrupted session is still data.
       records = appendRecord(rec);
       bumpStat('sessionsStarted');
@@ -466,6 +517,24 @@
     if (lastEnded && !next.some((r) => r.id === lastEnded?.id)) lastEnded = null;
   }
 
+  /** Close a session that never reached stopSession (tab closed/crash). */
+  function recoverOrphan(id: string) {
+    records = recoverInterrupted(id);
+    const rec = records.find((r) => r.id === id) ?? null;
+    if (rec) {
+      lastEnded = rec;
+      revealed = false;
+    }
+  }
+
+  function discardOrphan(id: string) {
+    if (!confirm(`Descartar a sessão interrompida ${id}? Esta ação não pode ser desfeita.`)) {
+      return;
+    }
+    records = removeRecord(id);
+    if (lastEnded?.id === id) lastEnded = null;
+  }
+
   async function testChannel(side: 'left' | 'right') {
     error = null;
     try {
@@ -488,6 +557,7 @@
   }
 
   onDestroy(() => {
+    void releaseWakeLock();
     void engine.dispose();
   });
 </script>
@@ -548,8 +618,12 @@
   {/if}
 
   <nav class="tabs" aria-label="Seções">
-    <button class:on={tab === 'session'} onclick={() => (tab = 'session')}>Sessão</button>
-    <button class:on={tab === 'profile'} onclick={() => (tab = 'profile')}>Perfil</button>
+    <button class:on={tab === 'session'} onclick={() => (tab = 'session')} data-testid="tab-session">
+      Sessão
+    </button>
+    <button class:on={tab === 'profile'} onclick={() => (tab = 'profile')} data-testid="tab-profile">
+      Perfil
+    </button>
     <span class="tabs-spacer"></span>
     <a class="btn nav-help" href={`${baseUrl}ajuda.html`}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -564,6 +638,7 @@
       onclick={requestParticipantMode}
       disabled={playing || stopping}
       title={playing ? 'Encerre a sessão atual primeiro' : 'Abre a tela mínima para o participante'}
+      data-testid="participant-enter"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <circle cx="12" cy="8" r="3.4" />
@@ -663,6 +738,7 @@
                 aria-pressed={p.id === protocolId}
                 disabled={structureLocked}
                 title={structureLocked ? 'Encerre a sessão para alterar a estrutura' : undefined}
+                data-testid={`protocol-${p.id}`}
               >
                 <span class="name"><span class="swatch"></span>{p.name}</span>
                 <span class="band">{p.band}</span>
@@ -687,6 +763,7 @@
             title={!headphonesConfirmed
               ? 'Confirme o uso de fones de ouvido para liberar o início'
               : undefined}
+            data-testid="transport"
           >
             {#if busy}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -726,6 +803,7 @@
                 type="checkbox"
                 bind:checked={headphonesConfirmed}
                 disabled={playing || stopping}
+                data-testid="headphone-check"
               />
               <span>Estou usando fones de ouvido e confirmei o som nos dois lados.</span>
             </label>
@@ -761,13 +839,30 @@
         <div class="card-body" inert={locked}>
           <div class="section-label">Modo de entrega</div>
           <div class="segmented">
-            <button class:on={mode === 'binaural'} onclick={() => (mode = 'binaural')}>Binatural</button>
-            <button class:on={mode === 'monaural'} onclick={() => (mode = 'monaural')}>Monaural</button>
-            <button class:on={mode === 'hybrid'} onclick={() => (mode = 'hybrid')}>Híbrido</button>
+            <button
+              class:on={mode === 'binaural'}
+              onclick={() => (mode = 'binaural')}
+              data-testid="mode-binaural">Binatural</button
+            >
+            <button
+              class:on={mode === 'monaural'}
+              onclick={() => (mode = 'monaural')}
+              data-testid="mode-monaural">Monaural</button
+            >
+            <button
+              class:on={mode === 'hybrid'}
+              onclick={() => (mode = 'hybrid')}
+              data-testid="mode-hybrid">Híbrido</button
+            >
           </div>
 
           {#if binauralDeltaUnreliable}
-            <div class="note warn" role="status" style="margin-top:12px; display:block">
+            <div
+              class="note warn"
+              role="status"
+              style="margin-top:12px; display:block"
+              data-testid="guardrail"
+            >
               <span>
                 <strong>Acima de ~30 Hz o batimento binatural deixa de ser percebido como batimento.</strong>
                 Para 40 Hz, use o modo monaural.
@@ -777,6 +872,7 @@
                   class="btn"
                   onclick={() => (mode = 'monaural')}
                   disabled={structureLocked}
+                  data-testid="use-monaural"
                 >
                   Usar monaural
                 </button>
@@ -899,6 +995,7 @@
               onclick={() => (blind = true)}
               disabled={structureLocked}
               title={structureLocked ? 'Encerre a sessão para alterar a condição' : undefined}
+              data-testid="blind-toggle"
             >
               Cega
             </button>
@@ -957,6 +1054,8 @@
     onReveal={revealConditions}
     onHide={hideConditions}
     onRecordsChange={setRecords}
+    onRecoverOrphan={recoverOrphan}
+    onDiscardOrphan={discardOrphan}
   />
 
   <Diagnostics />
@@ -978,7 +1077,7 @@
         >Buy Me a Coffee</a
       >
       <span class="foot-sep">·</span>
-      aTIS v1.2 · ITD fracionário · CFC θ–γ · limitador por amostra
+      aTIS v1.3 · ITD fracionário · CFC θ–γ · limitador por amostra
     </span>
   </footer>
   </div>

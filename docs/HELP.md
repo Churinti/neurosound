@@ -15,7 +15,7 @@
 > Ele foi escrito para duas pessoas: quem usa o app sozinho e quem conduz um piloto
 > com participantes.
 >
-> **Versão:** 1.2.0 · **Interface:** pt-BR · **Revisão:** 2026-12-05
+> **Versão:** 1.3.0 · **Interface:** pt-BR · **Revisão:** 2026-12-06
 
 **Atalhos:** [O que é](#oque) · [Primeiros passos](#primeiros) · [Protocolos](#protocolos) ·
 [Parâmetros](#parametros) · [Cego e sham](#cego) · [Sessões](#sessoes) ·
@@ -340,6 +340,9 @@ próxima sessão não herde um teste que não foi feito.
   principal, mas o modo participante tem um slider próprio.
 - Se a aba dormir ou o celular bloquear, o áudio pode suspender. O tempo é calculado
   pelo relógio de parede no encerramento, não por amostras.
+- Durante a sessão, o app tenta manter a tela acesa (Wake Lock) quando o navegador
+  suporta. Isso **não** garante áudio em segundo plano: no celular, o som ainda pode
+  parar se você trocar de app ou bloquear a tela.
 
 ### 7.3 Registro
 
@@ -358,6 +361,17 @@ Sessões **interrompidas** (sem `endedAt`) aparecem como “interrompida” e co
 `interrupted` na telemetria. Uma sessão encerrada antes do tempo tem `endedAt`
 preenchido — ela conta como concluída, mas com `elapsedSec` menor.
 
+Se o app encontrar uma sessão que começou e nunca foi encerrada (aba fechada, recarga
+ou falha), ele mostra um painel de **sessão sem encerramento** na aba Sessão. Você pode:
+
+- **Finalizar como interrompida** — preenche `endedAt`, limita `elapsedSec` ao tempo
+  planejado e adiciona a nota `[sessão interrompida]`;
+- **Descartar** — remove o registro (pede confirmação).
+
+A recuperação nunca inventa uma duração maior que a planejada. Se o participante não
+completou o protocolo, registre isso nas notas e trate a sessão como irregular na
+análise.
+
 ### 7.4 PIN
 
 O PIN protege duas ações:
@@ -374,11 +388,41 @@ chave. Ele evita revelação acidental, não um participante determinado.
   `localStorage` (DevTools) ou use outro perfil de navegador.
 - Ao sair do modo participante sem PIN definido, o app permite definir um novo.
 
-### 7.5 Revelar condições
+### 7.5 Fluxo guiado pós-sessão
+
+Em sessão cega, o app guia a ordem do fechamento:
+
+1. **Fones** — confirmação feita antes do início.
+2. **Sessão** — encerrada.
+3. **Batimento** — “Você ouviu o batimento?” respondido.
+4. **Palpite** — condição percebida registrada.
+5. **Revelar** — só é liberado depois dos passos 3 e 4.
+
+O botão **Revelar condições** fica desabilitado até o batimento e o palpite serem
+registrados. Ao clicar, o app salva o resultado antes de pedir o PIN, para que a
+resposta não se perca. Em modo manual (não cego), o palpite não se aplica e o fluxo
+mostra isso explicitamente.
+
+### 7.6 Revelar condições
 
 Em **Registro de sessões → Revelar condições**, informe o PIN. A revelação é
 **global** e temporária: vale para a lista até você clicar em **Ocultar condições** ou
 recarregar a página. O PIN não é exigido para exportar; proteja os arquivos.
+
+### 7.7 Relatórios locais (.md)
+
+Dois botões geram Markdown **sem sair do navegador**:
+
+- **Relatório da sessão (.md)** — um arquivo por sessão, com parâmetros, duração,
+  fones, batimento, palpite, notas, versão do app e `dspVersion`. Enquanto a sessão
+  cega estiver selada, a condição e o tipo de sham ficam ocultos;
+- **Relatório do estudo (.md)** — visão geral, sessões por condição, cobertura de
+  fones, respostas de batimento e **índice de Bang** por condição.
+
+Os relatórios são **descritivos**: não calculam p-valor, intervalo de confiança nem
+tamanho de efeito. A análise inferencial continua no `scripts/analyze_sessions.py`,
+com o CSV exportado. Não entregue o relatório do estudo ao participante antes da
+revelação — ele mostra a condição verdadeira de todas as sessões.
 
 ---
 
@@ -810,10 +854,12 @@ científica ou menção em publicação. Detalhes: [`SUPPORT.md`](SUPPORT.md).
 | [`PREREGISTRATION.md`](PREREGISTRATION.md) | Template de pré-registro e mapeamento CONSORT-piloto. |
 | [`DISCOVERY.md`](DISCOVERY.md) | Como não se enganar ao testar. |
 | [`SCOPE.md`](SCOPE.md) | O que está dentro e fora do escopo. |
-| [`DECISIONS.md`](DECISIONS.md) | Correções da v1 → v2 e a camada de método v1.2. |
+| [`DECISIONS.md`](DECISIONS.md) | Correções da v1 → v2 e as camadas de método v1.2 e engenharia v1.3. |
+| [`ROADMAP.md`](ROADMAP.md) | Plano priorizado e critérios de conclusão. |
+| [`RELEASING.md`](RELEASING.md) | Tag, release e DOI no Zenodo. |
 
 ---
 
 <p align="center">
-  <sub>NeuroSound · aTIS v1.2 · protótipo de pesquisa · sem claims clínicos</sub>
+  <sub>NeuroSound · aTIS v1.3 · protótipo de pesquisa · sem claims clínicos</sub>
 </p>

@@ -16,6 +16,7 @@
     type SessionOutcome,
     type SessionRecord
   } from '../lib/session';
+  import { sessionReport, studyReport } from '../lib/report';
   import { shortWorkletHash } from '../lib/worklet';
 
   interface Props {
@@ -33,6 +34,8 @@
     onReveal: () => void;
     onHide: () => void;
     onRecordsChange: (records: SessionRecord[]) => void;
+    onRecoverOrphan: (id: string) => void;
+    onDiscardOrphan: (id: string) => void;
   }
 
   let {
@@ -48,7 +51,9 @@
     onSaveRatings,
     onReveal,
     onHide,
-    onRecordsChange
+    onRecordsChange,
+    onRecoverOrphan,
+    onDiscardOrphan
   }: Props = $props();
 
   let focus = $state(5);
@@ -73,6 +78,23 @@
   let importError = $state<string | null>(null);
 
   let fileInput = $state<HTMLInputElement | undefined>(undefined);
+
+  // Sessions that started but never ended (tab closed, crash, power loss).
+  // The running session is excluded: it is not orphaned yet.
+  const orphans = $derived(records.filter((r) => !r.endedAt && r.id !== currentCode));
+  const blindRecord = $derived(lastEnded?.blind === true);
+  const beatAnswered = $derived(beatPerceived !== '');
+  const guessAnswered = $derived(guess !== '');
+  // In a blind session the post-session flow is enforced: listen question,
+  // condition guess, then (and only then) reveal.
+  const flowReady = $derived(!blindRecord || (beatAnswered && guessAnswered));
+  const revealHint = $derived(
+    locked
+      ? 'Encerre a sessão para revelar as condições'
+      : !flowReady
+        ? 'Registre “ouviu o batimento?” e o palpite antes de revelar'
+        : 'Exige PIN; a condição fica oculta até aqui'
+  );
 
   // Load the rating form only when the session id changes. Saving updates
   // `lastEnded` to a new object with the same id, so the form must not reset
@@ -143,6 +165,30 @@
     pin = '';
     pinConfirm = '';
     pinMode = hasPin() ? 'verify' : 'set';
+  }
+
+  /**
+   * Enforce the order of the blinding checklist. In a blind session the guess
+   * (and the "heard the beat" answer) must be persisted before the PIN dialog
+   * can open, so a hasty operator cannot reveal first and ask later.
+   */
+  function requestReveal(): void {
+    if (locked) return;
+    if (lastEnded && lastEnded.blind) {
+      if (!beatPerceived) {
+        formError = 'Responda “você ouviu o batimento?” antes de revelar.';
+        return;
+      }
+      if (!guess) {
+        formError = 'Registre o palpite de condição antes de revelar.';
+        return;
+      }
+      // Persist the answers with the rest of the outcome before opening the
+      // PIN. save() validates accuracy/reaction and sets formError on failure.
+      save();
+      if (formError) return;
+    }
+    openPin();
   }
 
   async function submitPin(): Promise<void> {
@@ -217,6 +263,19 @@
     downloadText(`neurosound-sessions-${stamp()}.json`, toJson(records), 'application/json');
   }
 
+  function exportSessionReport(): void {
+    if (!lastEnded) return;
+    downloadText(
+      `neurosound-sessao-${lastEnded.id}.md`,
+      sessionReport(lastEnded, { revealed }),
+      'text/markdown'
+    );
+  }
+
+  function exportStudyReport(): void {
+    downloadText(`neurosound-relatorio-${stamp()}.md`, studyReport(records), 'text/markdown');
+  }
+
   async function importFile(event: Event): Promise<void> {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
@@ -250,13 +309,14 @@
         </span>
       {/if}
       {#if revealed}
-        <button class="btn" onclick={onHide}>Ocultar condições</button>
+        <button class="btn" onclick={onHide} data-testid="hide-reveal">Ocultar condições</button>
       {:else}
         <button
           class="btn"
-          onclick={openPin}
-          disabled={locked}
-          title={locked ? 'Encerre a sessão para revelar as condições' : undefined}
+          onclick={requestReveal}
+          disabled={locked || !flowReady}
+          title={revealHint}
+          data-testid="reveal"
         >
           Revelar condições
         </button>
@@ -271,6 +331,42 @@
           <strong>Este navegador não está permitindo salvar.</strong> As sessões continuam na
           memória desta aba, mas serão perdidas ao fechar. Exporte os dados antes de sair.
         </span>
+      </div>
+    {/if}
+
+    {#if orphans.length}
+      <div class="note warn orphan-note" role="status" style="margin-bottom:16px" data-testid="orphan-panel">
+        <span>
+          <strong>Sessão sem encerramento.</strong> O app encontrou {orphans.length === 1
+            ? 'uma sessão que começou e não foi finalizada'
+            : `${orphans.length} sessões que começaram e não foram finalizadas`} (aba fechada, recarga
+          ou falha). Finalize como interrompida para manter o registro, ou descarte.
+        </span>
+        {#each orphans as o (o.id)}
+          <div class="orphan-row">
+            <span class="hint" style="margin:0">
+              <b>{o.id}</b> · {o.protocolName} · iniciada em {formatDate(o.startedAt)} · {minutes(o)}
+            </span>
+            <div class="session-actions">
+              <button
+                class="btn"
+                onclick={() => onRecoverOrphan(o.id)}
+                disabled={locked}
+                data-testid={`recover-${o.id}`}
+              >
+                Finalizar como interrompida
+              </button>
+              <button
+                class="btn"
+                onclick={() => onDiscardOrphan(o.id)}
+                disabled={locked}
+                data-testid={`discard-${o.id}`}
+              >
+                Descartar
+              </button>
+            </div>
+          </div>
+        {/each}
       </div>
     {/if}
 
@@ -294,6 +390,7 @@
             placeholder="PIN"
             aria-label="PIN"
             bind:value={pin}
+            data-testid="pin-input"
           />
           {#if pinMode === 'set'}
             <input
@@ -304,6 +401,7 @@
               placeholder="Repita o PIN"
               aria-label="Repita o PIN"
               bind:value={pinConfirm}
+              data-testid="pin-confirm"
             />
           {/if}
         </div>
@@ -311,7 +409,7 @@
           <p class="hint" style="color:var(--danger); margin:8px 0 0">{pinError}</p>
         {/if}
         <div class="session-actions" style="margin-top:10px">
-          <button class="btn" type="submit">
+          <button class="btn" type="submit" data-testid="pin-submit">
             {pinMode === 'set' ? 'Definir e revelar' : 'Revelar'}
           </button>
           <button class="btn" type="button" onclick={() => (pinOpen = false)}>Cancelar</button>
@@ -363,6 +461,50 @@
               <b>{lastEnded.id}</b> · {minutes(lastEnded)} · condição
               {conditionLabel(lastEnded)}
             </p>
+
+            <div class="flow" aria-label="Fluxo da sessão">
+              <div
+                class="flow-step"
+                class:done={lastEnded.headphones === true}
+                class:warn={lastEnded.headphones !== true}
+              >
+                <span class="flow-num">1</span>
+                <div>
+                  <strong>Fones</strong>
+                  <span>{lastEnded.headphones === true ? 'confirmados' : 'não registrados'}</span>
+                </div>
+              </div>
+              <div class="flow-step done">
+                <span class="flow-num">2</span>
+                <div><strong>Sessão</strong><span>encerrada</span></div>
+              </div>
+              <div class="flow-step" class:done={beatAnswered}>
+                <span class="flow-num">3</span>
+                <div>
+                  <strong>Batimento</strong>
+                  <span>{beatAnswered ? 'respondido' : 'responda abaixo'}</span>
+                </div>
+              </div>
+              <div class="flow-step" class:done={!blindRecord || guessAnswered}>
+                <span class="flow-num">4</span>
+                <div>
+                  <strong>Palpite</strong>
+                  <span>{!blindRecord
+                    ? 'não se aplica (manual)'
+                    : guessAnswered
+                      ? 'registrado'
+                      : 'responda abaixo'}</span>
+                </div>
+              </div>
+              <div class="flow-step" class:done={revealed || !blindRecord}>
+                <span class="flow-num">5</span>
+                <div>
+                  <strong>Revelar</strong>
+                  <span>{!blindRecord ? 'não se aplica' : revealed ? 'liberado' : 'bloqueado até 3 e 4'}</span>
+                </div>
+              </div>
+            </div>
+
             <div class="ratings-row">
               <Slider
                 label="Foco"
@@ -429,6 +571,7 @@
                   class="input"
                   bind:value={beatPerceived}
                   onchange={edited}
+                  data-testid="beat-select"
                 >
                   <option value="">Não respondido</option>
                   <option value="yes">Sim</option>
@@ -436,19 +579,40 @@
                   <option value="unsure">Não sei</option>
                 </select>
               </div>
-              <div class="field">
-                <label class="field-label" for="ns-guess">Qual condição você acha que recebeu?</label>
-                <select id="ns-guess" class="input" bind:value={guess} onchange={edited}>
-                  <option value="">Não respondido</option>
-                  <option value="active">Ativa</option>
-                  <option value="sham">Sham</option>
-                  <option value="unsure">Não sei</option>
-                </select>
-              </div>
+              {#if blindRecord}
+                <div class="field">
+                  <label class="field-label" for="ns-guess">Qual condição você acha que recebeu?</label>
+                  <select
+                    id="ns-guess"
+                    class="input"
+                    bind:value={guess}
+                    onchange={edited}
+                    data-testid="guess-select"
+                  >
+                    <option value="">Não respondido</option>
+                    <option value="active">Ativa</option>
+                    <option value="sham">Sham</option>
+                    <option value="unsure">Não sei</option>
+                  </select>
+                </div>
+              {:else}
+                <div class="field">
+                  <span class="field-label">Palpite de condição</span>
+                  <p class="hint" style="margin:6px 0 0">
+                    Não se aplica: em modo manual a condição já é conhecida. O índice de Bang só
+                    usa sessões cegas.
+                  </p>
+                </div>
+              {/if}
             </div>
             <p class="hint" style="margin:8px 0 0">
-              Pergunte ao participante antes de revelar a condição. O palpite alimenta o índice de
-              cegamento de Bang no script de análise.
+              {#if blindRecord}
+                Pergunte ao participante <strong>antes</strong> de revelar. O botão de revelar fica
+                bloqueado até estas duas respostas serem registradas.
+              {:else}
+                O auto-relato do batimento é exploratório; use uma tarefa externa para a hipótese
+                primária.
+              {/if}
             </p>
             <div class="field" style="margin-top:12px">
               <label class="field-label" for="ns-notes">Notas</label>
@@ -461,8 +625,11 @@
                 oninput={edited}
               ></textarea>
             </div>
-            <div class="session-actions" style="margin-top:10px">
-              <button class="btn" onclick={save}>Salvar resultado</button>
+            <div class="session-actions" style="margin-top:10px; flex-wrap:wrap">
+              <button class="btn" onclick={save} data-testid="save-result">Salvar resultado</button>
+              <button class="btn" onclick={exportSessionReport} data-testid="session-report">
+                Relatório da sessão (.md)
+              </button>
               {#if saved}
                 <span class="pill" style="color:#d8fff7; border-color:rgba(94,234,212,0.35)">
                   salvo ✓
@@ -530,13 +697,30 @@
         {/if}
 
         <div class="session-actions" style="margin-top:12px; flex-wrap:wrap">
-          <button class="btn" onclick={exportCsv} disabled={!records.length}>Exportar CSV</button>
-          <button class="btn" onclick={exportJson} disabled={!records.length}>Exportar JSON</button>
+          <button
+            class="btn"
+            onclick={exportCsv}
+            disabled={!records.length}
+            data-testid="export-csv">Exportar CSV</button
+          >
+          <button
+            class="btn"
+            onclick={exportJson}
+            disabled={!records.length}
+            data-testid="export-json">Exportar JSON</button
+          >
+          <button
+            class="btn"
+            onclick={exportStudyReport}
+            disabled={!records.length}
+            data-testid="study-report">Relatório do estudo (.md)</button
+          >
           <button
             class="btn"
             onclick={() => fileInput?.click()}
             disabled={locked}
             title={locked ? 'Encerre a sessão para importar dados' : undefined}
+            data-testid="import"
           >
             Importar
           </button>
@@ -545,6 +729,7 @@
             onclick={clearAll}
             disabled={!records.length || locked}
             title={locked ? 'Encerre a sessão para limpar o histórico' : undefined}
+            data-testid="clear-history"
           >
             Limpar
           </button>
